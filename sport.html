@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudentFlow - Monitorizare Activitate Fizică</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        strava: {
+                            orange: '#FC5200',
+                            orangeHover: '#E04900',
+                            purple: '#7C3AED',
+                            purpleHover: '#6D28D9',
+                            bg: '#F7F7FA',
+                            textDark: '#1F1F21',
+                            textLight: '#6E6E73',
+                            border: '#E6E6EC'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F7F7FA;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #C1C1C7;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #FC5200;
+        }
+
+        .food-row-neon td:first-child {
+            border-left: 4px solid transparent;
+            transition: all 0.2s ease;
+        }
+        .food-row-neon:hover td:first-child {
+            border-left: 4px solid #FC5200;
+        }
+
+        .completed-row-opacity {
+            opacity: 0.6;
+            text-decoration: line-through;
+            background-color: #F0FDF4 !important;
+        }
+
+        .table-input:focus {
+            border-bottom: 2px solid #FC5200;
+            outline: none;
+            background-color: #FAFAFC;
+        }
+    </style>
+</head>
+<body class="bg-strava-bg text-strava-textDark min-h-screen flex flex-col font-sans selection:bg-[#FC5200] selection:text-white">
+
+    <!-- Header unificat în stilul Dashboard StudentFlow -->
+    <header class="bg-white border-b border-strava-border sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-6">
+                <a href="#" class="flex items-center gap-2 group">
+                    <div class="w-9 h-9 rounded-lg bg-strava-orange flex items-center justify-center shadow-sm group-hover:scale-105 transition duration-200">
+                        <i class="fa-solid fa-person-running text-white text-base animate-pulse"></i>
+                    </div>
+                    <div>
+                        <span class="text-xl font-black tracking-tight text-strava-orange">Student<span class="text-strava-textDark font-bold">Flow</span></span>
+                        <span class="block text-[9px] font-bold text-strava-textLight tracking-widest uppercase -mt-1">Workspace Sport & Efort</span>
+                    </div>
+                </a>
+                <a href="index.html" class="flex items-center gap-2 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 transition duration-200">
+                    <i class="fa-solid fa-arrow-left text-[10px]"></i> Înapoi la Home
+                </a>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <!-- Buton de Notificări în loc de ceasul local -->
+                <button class="relative w-9 h-9 rounded-full bg-slate-50 hover:bg-slate-100 border border-strava-border text-slate-600 transition flex items-center justify-center" title="Notificări" onclick="showAlert('Nu ai notificări noi în acest moment.', 'Notificări')">
+                    <i class="fa-regular fa-bell text-sm"></i>
+                    <span class="absolute top-2.5 right-2.5 w-2 h-2 bg-strava-orange rounded-full"></span>
+                </button>
+
+                <div class="flex items-center gap-2.5 bg-slate-50 border border-strava-border rounded-full py-1 pl-3 pr-1.5">
+                    <div class="text-right">
+                        <span class="block text-xs font-bold text-strava-textDark">Alexandru Popescu</span>
+                        <span class="block text-[10px] text-strava-orange font-semibold">Sportiv & Student</span>
+                    </div>
+                    <div class="w-8 h-8 rounded-full bg-strava-orange flex items-center justify-center font-bold text-white text-xs shadow-sm">
+                        AP
+                    </div>
+                </div>
+
+                <a href="logout.php" class="w-9 h-9 rounded-full bg-red-50 hover:bg-red-100 border border-red-200 text-red-500 transition flex items-center justify-center" title="Deconectare">
+                    <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex-grow">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- STÂNGA: Tabelul de activități sportive (8/12) -->
+            <div class="lg:col-span-8 flex flex-col gap-6">
+                <section class="bg-white rounded-xl border border-strava-border p-5 shadow-sm relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-[3px] bg-strava-orange"></div>
+                    
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-4 border-b border-strava-border">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-lg bg-orange-50 text-strava-orange flex items-center justify-center">
+                                <i class="fa-solid fa-stopwatch text-base animate-pulse"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-bold text-strava-textDark">Jurnalul de Activitate Fizică</h2>
+                                <p class="text-xs text-strava-textLight">Adaugă sesiuni manual sau importă date din antrenamentele tale GPX</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="toggleHistory()" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 transition duration-200 flex items-center gap-1.5">
+                                <i class="fa-solid fa-clock-rotate-left"></i> Vezi Istoric Sportiv
+                            </button>
+                            <!-- Cerința: Buton golire automată orar/activitate din tabel -->
+                            <button onclick="golesteTotTabelul()" class="px-3.5 py-1.5 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg text-xs font-bold text-red-600 transition duration-200 flex items-center gap-1.5" title="Curăță întregul tabel de pe pagină">
+                                <i class="fa-solid fa-trash-can"></i> Golește Tabelul Curent
+                            </button>
+                            <button onclick="saveSportToDatabase()" class="px-4 py-1.5 bg-strava-orange hover:bg-strava-orangeHover text-white rounded-lg text-xs font-bold shadow-sm active:scale-[0.98] transition duration-200 flex items-center gap-1.5" id="btn-save-sport">
+                                <i class="fa-solid fa-floppy-disk"></i> Salvează în Baza de Date
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Warning Banner obligatoriu -->
+                    <div class="bg-amber-50 border-l-4 border-amber-500 p-3.5 rounded-r-xl mb-5 flex items-start gap-3">
+                        <i class="fa-solid fa-circle-exclamation text-amber-500 text-sm mt-0.5 shrink-0"></i>
+                        <span class="text-xs text-amber-800 leading-normal font-semibold">
+                            Atenție! Datele adăugate sau importate din fișierul GPX sunt reținute temporar. Pentru a le stoca în siguranță, nu uita să apeși pe butonul portocaliu <strong class="text-strava-orange underline">"Salvează în Baza de Date"</strong>!
+                        </span>
+                    </div>
+
+                    <!-- Importator GPX complet independent, offline, client-side -->
+                    <div class="bg-[#FAFAFC] border border-strava-border rounded-xl p-4 mb-5 flex flex-col md:flex-row items-center justify-between gap-4 shadow-inner">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-500 flex items-center justify-center shrink-0 mt-0.5">
+                                <i class="fa-solid fa-circle-notch animate-spin text-base" id="gpx-spinner" style="display: none;"></i>
+                                <i class="fa-solid fa-route text-lg" id="gpx-icon-static"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xs font-bold text-strava-textDark">Importator Offline de Fișiere GPX</h3>
+                                <p class="text-[10px] text-strava-textLight max-w-md mt-0.5">Încarcă fișierele de antrenament `.gpx` de pe telefon sau ceasul fitness (ex. Mi Fitness, Garmin). Datele se citesc local și securizat în câteva secunde.</p>
+                            </div>
+                        </div>
+                        <div class="relative overflow-hidden w-full md:w-auto shrink-0">
+                            <button class="w-full md:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition duration-200 flex items-center justify-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Încarcă fișier GPX
+                            </button>
+                            <input type="file" id="gpxFileInput" accept=".gpx" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full" onchange="proceseazaFisierGPX(this)">
+                        </div>
+                    </div>
+
+                    <!-- Tabel editabil activități sportive -->
+                    <div class="border border-strava-border rounded-xl overflow-hidden bg-white mb-5">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse" id="sportTable">
+                                <thead>
+                                    <tr class="bg-[#F8F8FA] text-strava-textLight text-[10px] font-bold uppercase tracking-wider border-b border-strava-border">
+                                        <th class="p-3 text-center w-[60px]">Status</th>
+                                        <th class="p-3 w-[120px]">Data</th>
+                                        <th class="p-3 min-w-[150px]">Tip Activitate (Sport)</th>
+                                        <th class="p-3 w-[100px] text-center">Durată</th>
+                                        <th class="p-3 w-[100px] text-center">Distanță (km)</th>
+                                        <th class="p-3 w-[90px] text-center">Calorii (kcal)</th>
+                                        <th class="p-3 min-w-[150px]">Observații / Notițe</th>
+                                        <th class="p-3 text-center w-[60px]">Elimină</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sportTableBody" class="divide-y divide-strava-border text-xs">
+                                    <!-- Rândurile se vor popula dinamic de student, inițial este complet gol -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <button class="w-full py-3 bg-white hover:bg-slate-50 border border-dashed border-slate-300 hover:border-strava-orange rounded-xl text-slate-500 hover:text-strava-orange text-xs font-semibold transition duration-200 flex items-center justify-center gap-1.5" onclick="addNewSportRow()">
+                        <i class="fa-solid fa-plus text-xs"></i> Adaugă o activitate fizică manuală
+                    </button>
+                </section>
+
+                <!-- SECȚIUNE ISTORIC ACTIVITĂȚI (Vizualizare istoric din pagină) -->
+                <section class="bg-white rounded-xl border border-strava-border p-5 shadow-sm relative overflow-hidden hidden" id="sportHistorySection">
+                    <div class="absolute top-0 left-0 w-full h-[3px] bg-strava-purple"></div>
+                    <div class="flex items-center gap-3 mb-5 border-b border-strava-border pb-3 justify-between">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-lg bg-indigo-50 text-strava-purple flex items-center justify-center">
+                                <i class="fa-solid fa-clock-rotate-left text-sm"></i>
+                            </div>
+                            <h3 class="text-sm font-bold text-strava-textDark">Istoricul Antrenamentelor înregistrate</h3>
+                        </div>
+                        <button onclick="toggleHistory()" class="text-slate-400 hover:text-slate-600 text-xs font-semibold">
+                            <i class="fa-solid fa-xmark"></i> Închide Istoric
+                        </button>
+                    </div>
+                    <div id="historyCardsContainer" class="flex flex-col gap-4">
+                        <!-- Grupările din DB se adaugă aici -->
+                    </div>
+                </section>
+            </div>
+
+            <!-- DREAPTA: Grafic și statistici rapide (4/12) -->
+            <aside class="lg:col-span-4 flex flex-col gap-5">
+                
+                <!-- Card Grafic Efort Săptămânal -->
+                <div class="bg-white rounded-xl border border-strava-border p-5 shadow-sm relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-[3px] bg-strava-orange"></div>
+                    
+                    <div class="flex items-center gap-2.5 pb-3 mb-3 border-b border-strava-border">
+                        <div class="w-9 h-9 rounded-lg bg-orange-50 text-strava-orange flex items-center justify-center">
+                            <i class="fa-solid fa-chart-line text-base animate-pulse"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xs font-extrabold text-strava-textDark uppercase tracking-wider">Grafic Performanță</h3>
+                            <p class="text-[11px] text-strava-textLight">Calorii consumate în ultimele 7 zile</p>
+                        </div>
+                    </div>
+                    
+                    <div class="h-[220px] relative w-full">
+                        <canvas id="sportChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Card Statistici Rapide -->
+                <div class="bg-white rounded-xl border border-strava-border p-5 shadow-sm relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-[3px] bg-strava-orange"></div>
+                    <h3 class="text-xs font-extrabold text-strava-textDark uppercase tracking-wider mb-4 pb-2 border-b border-strava-border flex items-center gap-2">
+                        <i class="fa-solid fa-fire text-strava-orange"></i> Statistici Astăzi
+                    </h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-slate-50 rounded-lg p-3 border border-strava-border">
+                            <span class="block text-lg font-extrabold text-strava-textDark" id="stat-count">0</span>
+                            <span class="block text-[10px] text-strava-textLight font-semibold uppercase mt-0.5">Antrenamente</span>
+                        </div>
+                        <div class="bg-[#FFF4ED] rounded-lg p-3 border border-orange-200">
+                            <span class="block text-lg font-extrabold text-strava-orange" id="stat-dist">0.0 km</span>
+                            <span class="block text-[10px] text-strava-orange font-semibold uppercase mt-0.5">Distanță totală</span>
+                        </div>
+                        <div class="bg-slate-50 rounded-lg p-3 border border-strava-border col-span-2 flex justify-between items-center">
+                            <div>
+                                <span class="block text-xs font-bold text-slate-700">Calorii arse astazi:</span>
+                                <span class="text-xs text-slate-400">Target zilnic: 500 kcal</span>
+                            </div>
+                            <span class="text-lg font-black text-emerald-600" id="stat-cal">0 kcal</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- Dialog de Alertă Personalizat -->
+    <div id="customAlertModal" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-[200] flex items-center justify-center hidden opacity-0 transition-opacity duration-200">
+        <div class="bg-white border border-strava-border rounded-xl p-5 max-w-sm w-full mx-4 shadow-xl transform scale-95 transition-transform duration-200">
+            <div class="w-11 h-11 rounded-full bg-orange-50 text-strava-orange flex items-center justify-center mb-3">
+                <i class="fa-solid fa-circle-info text-lg"></i>
+            </div>
+            <h3 class="text-base font-bold text-strava-textDark mb-1.5" id="alertTitle">Notificare</h3>
+            <p class="text-xs text-strava-textLight mb-4 leading-relaxed" id="alertMessage">Mesaj informativ...</p>
+            <div class="flex items-center justify-end">
+                <button onclick="closeAlertModal()" class="px-4 py-1.5 bg-strava-orange hover:bg-strava-orangeHover text-white text-xs font-bold rounded-lg transition duration-200">
+                    Am înțeles
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dialog de Confirmare Personalizat -->
+    <div id="customConfirmModal" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-[200] flex items-center justify-center hidden opacity-0 transition-opacity duration-200">
+        <div class="bg-white border border-strava-border rounded-xl p-5 max-w-sm w-full mx-4 shadow-xl transform scale-95 transition-transform duration-200">
+            <div class="w-11 h-11 rounded-full bg-red-50 text-red-500 flex items-center justify-center mb-3">
+                <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+            </div>
+            <h3 class="text-base font-bold text-strava-textDark mb-1.5">Sunteți sigur?</h3>
+            <p class="text-xs text-strava-textLight mb-4 leading-relaxed" id="confirmMessage">Confirmă acțiunea solicitată.</p>
+            <div class="flex items-center justify-end gap-2.5">
+                <button onclick="closeConfirmModal(false)" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition duration-200">
+                    Anulează
+                </button>
+                <button onclick="closeConfirmModal(true)" class="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition duration-200">
+                    Golește tabelul
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Popup elegant -->
+    <div id="customToast" class="fixed bottom-5 right-5 z-50 transform translate-y-10 opacity-0 transition-all duration-300 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-xl flex items-center gap-3">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMessage" class="text-xs font-semibold">Sincronizat!</span>
+    </div>
+
+    <script>
+        // --- TIMP REAL DATA PC (Verificat și simplificat pentru a nu genera erori în absența elementului din header) ---
+        function initializeazaCeasSport() {
+            setInterval(() => {
+                const acum = new Date();
+                const ore = String(acum.getHours()).padStart(2, '0');
+                const minute = String(acum.getMinutes()).padStart(2, '0');
+                const secunde = String(acum.getSeconds()).padStart(2, '0');
+                const zi = String(acum.getDate()).padStart(2, '0');
+                const luna = String(acum.getMonth() + 1).padStart(2, '0');
+                const an = acum.getFullYear();
+                
+                const clockEl = document.getElementById('pc-clock');
+                if (clockEl) {
+                    clockEl.textContent = `${ore}:${minute}:${secunde} | ${zi}/${luna}/${an}`;
+                }
+            }, 1000);
+        }
+
+        // --- MANIPULARE DIALOGURI PERSONALIZATE (Fără Alert sau Confirm blocate) ---
+        let confirmCallback = null;
+
+        function showAlert(message, title = "Notificare") {
+            document.getElementById('alertTitle').textContent = title;
+            document.getElementById('alertMessage').textContent = message;
+            const modal = document.getElementById('customAlertModal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.querySelector('div').classList.remove('scale-95');
+            }, 10);
+        }
+
+        // Închide modalul de alertă
+        function closeAlertModal() {
+            const modal = document.getElementById('customAlertModal');
+            modal.classList.add('opacity-0');
+            modal.querySelector('div').classList.add('scale-95');
+            setTimeout(() => { modal.classList.add('hidden'); }, 200);
+        }
+
+        function showConfirm(message, onConfirm) {
+            document.getElementById('confirmMessage').textContent = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('customConfirmModal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.querySelector('div').classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeConfirmModal(accepted) {
+            const modal = document.getElementById('customConfirmModal');
+            modal.classList.add('opacity-0');
+            modal.querySelector('div').classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                if (accepted && confirmCallback) {
+                    confirmCallback();
+                }
+                confirmCallback = null;
+            }, 200);
+        }
+
+        function showToastNotification(text, isSuccess = true) {
+            const toast = document.getElementById('customToast');
+            const icon = document.getElementById('toastIcon');
+            const msg = document.getElementById('toastMessage');
+            msg.textContent = text;
+            icon.className = isSuccess ? 'fa-solid fa-circle-check text-emerald-400 text-base' : 'fa-solid fa-circle-exclamation text-red-400 text-base';
+            toast.classList.remove('translate-y-10', 'opacity-0');
+            setTimeout(() => { toast.classList.add('translate-y-10', 'opacity-0'); }, 3500);
+        }
+
+        // --- STĂRI ȘI PERSISTENȚĂ ---
+        let listăSportCurent = [];
+        let sportChartInstance = null;
+
+        const tableBody = document.getElementById('sportTableBody');
+
+        function renderSportTable(dataArray) {
+            tableBody.innerHTML = '';
+            listăSportCurent = dataArray;
+
+            if (dataArray.length === 0) {
+                tableBody.innerHTML = `
+                    <tr id="empty-row-placeholder">
+                        <td colspan="8" class="p-6 text-center text-slate-400 text-xs">
+                            Jurnalul tău de efort este gol. Adaugă o sesiune manual sau importă un fișier GPX pentru a începe antrenamentul!
+                        </td>
+                    </tr>
+                `;
+                actualizeazaStatisticiRapide();
+                return;
+            }
+
+            dataArray.forEach((row, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = 'food-row-neon hover:bg-slate-50 transition duration-150';
+                if (row.done) tr.className += ' completed-row-opacity';
+
+                tr.innerHTML = `
+                    <td class="p-3 text-center">
+                        <input type="checkbox" class="w-4 h-4 rounded border-slate-300 text-strava-orange focus:ring-strava-orange/40 cursor-pointer accent-strava-orange col-done" ${row.done ? 'checked' : ''} onchange="comutaSesiuneStatus(${idx}, this)">
+                    </td>
+                    <td class="p-3">
+                        <input type="text" class="table-input w-full bg-transparent text-xs py-1 text-slate-800 font-semibold col-data" value="${row.data || ''}" placeholder="YYYY-MM-DD">
+                    </td>
+                    <td class="p-3">
+                        <input type="text" class="table-input w-full bg-transparent text-xs py-1 text-slate-800 font-bold col-tip" value="${row.tip_activitate || ''}" placeholder="Ex: Ciclism, Alergare">
+                    </td>
+                    <td class="p-3 text-center">
+                        <input type="text" class="table-input w-full bg-transparent text-xs py-1 text-center text-slate-600 col-durata" value="${row.durata || '00:00:00'}" placeholder="HH:MM:SS">
+                    </td>
+                    <td class="p-3 text-center">
+                        <input type="number" step="0.01" class="table-input w-full bg-transparent text-xs py-1 text-center text-slate-700 font-bold col-distanta" value="${row.distanta || 0.00}" placeholder="0.00">
+                    </td>
+                    <td class="p-3 text-center">
+                        <input type="number" class="table-input w-full bg-transparent text-xs py-1 text-center text-slate-700 font-bold col-calorii" value="${row.calorii || 0}" placeholder="0">
+                    </td>
+                    <td class="p-3">
+                        <input type="text" class="table-input w-full bg-transparent text-xs py-1 text-slate-500 col-observatii" value="${row.observatii || ''}" placeholder="Ex: Traseu prin parc">
+                    </td>
+                    <td class="p-3 text-center">
+                        <button class="w-7 h-7 rounded bg-red-50 hover:bg-red-100 text-red-500 hover:text-red-600 flex items-center justify-center transition duration-150 mx-auto" onclick="stergeRandSport(${idx})" title="Elimină rândul">
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            // Adăugăm ascultători de evenimente pentru salvare automată în LocalStorage
+            tableBody.querySelectorAll('input').forEach(el => {
+                el.addEventListener('input', actualizeazaDateDinTabelLocal);
+            });
+
+            actualizeazaStatisticiRapide();
+            updateChart();
+        }
+
+        function actualizeazaDateDinTabelLocal() {
+            const rows = Array.from(tableBody.querySelectorAll('tr'));
+            if (rows.length === 1 && rows[0].id === 'empty-row-placeholder') return;
+
+            listăSportCurent = rows.map(row => {
+                return {
+                    done: row.querySelector('.col-done').checked,
+                    data: row.querySelector('.col-data').value.trim(),
+                    tip_activitate: row.querySelector('.col-tip').value.trim(),
+                    durata: row.querySelector('.col-durata').value.trim(),
+                    distanta: parseFloat(row.querySelector('.col-distanta').value) || 0,
+                    calorii: parseInt(row.querySelector('.col-calorii').value) || 0,
+                    observatii: row.querySelector('.col-observatii').value.trim()
+                };
+            });
+            localStorage.setItem('studentflow_current_sport_list', JSON.stringify(listăSportCurent));
+            actualizeazaStatisticiRapide();
+            updateChart();
+        }
+
+        function addNewSportRow() {
+            const astaziStr = new Date().toISOString().split('T')[0];
+            listăSportCurent.push({
+                done: true,
+                data: astaziStr,
+                tip_activitate: "",
+                durata: "00:00:00",
+                distanta: 0.00,
+                calorii: 0,
+                observatii: ""
+            });
+            renderSportTable(listăSportCurent);
+            actualizeazaDateDinTabelLocal();
+        }
+
+        function stergeRandSport(idx) {
+            listăSportCurent.splice(idx, 1);
+            renderSportTable(listăSportCurent);
+            actualizeazaDateDinTabelLocal();
+            showToastNotification("Sesiunea selectată a fost eliminată din tabel.", false);
+        }
+
+        // Cerința 4: Golește tot tabelul prin confirmare modală
+        function golesteTotTabelul() {
+            showConfirm("Sunteți sigur că doriți să goliți complet acest tabel? Toate modificările din această pagină care nu au fost salvate în baza de date se vor pierde definitiv.", () => {
+                listăSportCurent = [];
+                renderSportTable(listăSportCurent);
+                actualizeazaDateDinTabelLocal();
+                showToastNotification("Tabelul a fost golit complet.", false);
+            });
+        }
+
+        function comutaSesiuneStatus(idx, chk) {
+            listăSportCurent[idx].done = chk.checked;
+            const row = chk.closest('tr');
+            if (chk.checked) {
+                row.classList.add('completed-row-opacity');
+            } else {
+                row.classList.remove('completed-row-opacity');
+            }
+            actualizeazaDateDinTabelLocal();
+        }
+
+        function actualizeazaStatisticiRapide() {
+            let totalDist = 0;
+            let totalCal = 0;
+            let activeCount = 0;
+
+            listăSportCurent.forEach(row => {
+                if (row.done) {
+                    totalDist += parseFloat(row.distanta || 0);
+                    totalCal += parseInt(row.calorii || 0);
+                    activeCount++;
+                }
+            });
+
+            document.getElementById('stat-count').textContent = activeCount;
+            document.getElementById('stat-dist').textContent = totalDist.toFixed(1) + ' km';
+            document.getElementById('stat-cal').textContent = totalCal + ' kcal';
+        }
+
+        // =========================================================================
+        // ALGORITM INTELIGENT DE SCANARE GPX (100% OFFLINE ȘI INDEPENDENT)
+        // =========================================================================
+        // Cerințele 1 & 2: Scanează nativ structura XML-GPX și inserează datele în tabel
+        function proceseazaFisierGPX(fileInput) {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const spinner = document.getElementById('gpx-spinner');
+            const iconStatic = document.getElementById('gpx-icon-static');
+            spinner.style.display = 'inline-block';
+            iconStatic.style.display = 'none';
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const textXml = e.target.result;
+                try {
+                    const parsedActivity = parseazaDateGPX(textXml, file.name);
+                    
+                    // Adăugăm activitatea extrasă direct în tabel
+                    listăSportCurent.push(parsedActivity);
+                    renderSportTable(listăSportCurent);
+                    actualizeazaDateDinTabelLocal();
+
+                    showAlert(`Sesiunea de efort fizic a fost detectată și extrasă din fișierul GPX în mod independent! \n\nTip antrenament: ${parsedActivity.tip_activitate}\nDistanță: ${parsedActivity.distanta} km\nDurată: ${parsedActivity.durata}\nCalorii estimate: ${parsedActivity.calorii} kcal`, "Import offline reușit!");
+                } catch (err) {
+                    console.error("Eroare parsare GPX local: ", err);
+                    showAlert("Structura fișierului GPX este nevalidă sau nu a putut fi extrasă automat. Vă rugăm să încărcați un traseu corect.", "Eroare import");
+                } finally {
+                    spinner.style.display = 'none';
+                    iconStatic.style.display = 'inline-block';
+                    fileInput.value = ''; // Resetare
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function parseazaDateGPX(xmlText, fileName) {
+            const parser = new DOMParser();
+            const xmlDoc = parser.parseFromString(xmlText, "text/xml");
+
+            // 1. Extragere Dată antrenament (din metadata sau primul punct)
+            let dataStr = "";
+            let timeNode = xmlDoc.querySelector("metadata time") || xmlDoc.querySelector("time") || xmlDoc.querySelector("trkpt time");
+            if (timeNode) {
+                dataStr = timeNode.textContent.substring(0, 10); // Extragem doar data YYYY-MM-DD
+            } else {
+                dataStr = new Date().toISOString().substring(0, 10);
+            }
+
+            // 2. Extragere Tip Activitate
+            let tipActivitate = "Ciclism"; // valoare implicită bazată pe fișierul de test oferit de utilizator
+            let typeNode = xmlDoc.querySelector("type") || xmlDoc.querySelector("name");
+            if (typeNode) {
+                let rawText = typeNode.textContent;
+                // Eliminăm data din tipul Mi Fitness dacă există (ex: "20260508Ciclism în aer liber" -> "Ciclism în aer liber")
+                tipActivitate = rawText.replace(/^\d+/, '').trim();
+            } else if (fileName.toLowerCase().includes("ciclism") || fileName.toLowerCase().includes("bike")) {
+                tipActivitate = "Ciclism în aer liber";
+            } else if (fileName.toLowerCase().includes("alergare") || fileName.toLowerCase().includes("run")) {
+                tipActivitate = "Alergare în aer liber";
+            }
+
+            // 3. Extragere durată și distanță din metadate/extensions Xiaomi Mi Fitness
+            let totalTimeNode = xmlDoc.querySelector("extensions totalTime");
+            let totalDistanceNode = xmlDoc.querySelector("extensions totalDistance");
+            
+            let secundeTotale = 0;
+            let distantaMetri = 0;
+
+            if (totalTimeNode) {
+                secundeTotale = parseInt(totalTimeNode.textContent);
+            }
+            if (totalDistanceNode) {
+                distantaMetri = parseFloat(totalDistanceNode.textContent);
+            }
+
+            // Fallback în cazul în care tag-urile speciale de extensie lipsesc (calculăm Haversine pe trackpoint-uri)
+            const puncteTraseu = xmlDoc.querySelectorAll("trkpt");
+            if (puncteTraseu.length > 1) {
+                if (secundeTotale === 0) {
+                    const firstTime = new Date(puncteTraseu[0].querySelector("time").textContent);
+                    const lastTime = new Date(puncteTraseu[puncteTraseu.length - 1].querySelector("time").textContent);
+                    secundeTotale = Math.floor((lastTime - firstTime) / 1000);
+                }
+                if (distantaMetri === 0) {
+                    for (let i = 0; i < puncteTraseu.length - 1; i++) {
+                        let lat1 = parseFloat(puncteTraseu[i].getAttribute("lat"));
+                        let lon1 = parseFloat(puncteTraseu[i].getAttribute("lon"));
+                        let lat2 = parseFloat(puncteTraseu[i + 1].getAttribute("lat"));
+                        let lon2 = parseFloat(puncteTraseu[i + 1].getAttribute("lon"));
+                        distantaMetri += calculeazaDistantaHaversine(lat1, lon1, lat2, lon2);
+                    }
+                }
+            }
+
+            // Formatare secundă totală în HH:MM:SS
+            let ore = Math.floor(secundeTotale / 3600);
+            let minute = Math.floor((secundeTotale % 3600) / 60);
+            let secunde = secundeTotale % 60;
+            let durataFormatata = [
+                ore.toString().padStart(2, '0'),
+                minute.toString().padStart(2, '0'),
+                secunde.toString().padStart(2, '0')
+            ].join(':');
+
+            // Conversie metri în kilometri
+            let distantaKm = parseFloat((distantaMetri / 1000).toFixed(2));
+
+            // Estimare calorii în mod independent (Cerința 2) pe baza duratei de efort
+            // Ciclism aprox. 8.5 kcal/min, Alergare aprox. 11 kcal/min
+            let minuteTotale = secundeTotale / 60;
+            let kcalPeMinut = 7.0; 
+            if (tipActivitate.toLowerCase().includes("cicli") || tipActivitate.toLowerCase().includes("ciclism")) {
+                kcalPeMinut = 8.5;
+            } else if (tipActivitate.toLowerCase().includes("alerga") || tipActivitate.toLowerCase().includes("alergare")) {
+                kcalPeMinut = 11.0;
+            }
+            let caloriiEstimate = Math.round(minuteTotale * kcalPeMinut);
+
+            return {
+                done: true,
+                data: dataStr,
+                tip_activitate: tipActivitate,
+                durata: durataFormatata,
+                distanta: distantaKm,
+                calorii: caloriiEstimate,
+                observatii: "Import GPX (Sincronizat)"
+            };
+        }
+
+        // Algoritm matematic de aproximare distanță geometrică terestră
+        function calculeazaDistantaHaversine(lat1, lon1, lat2, lon2) {
+            const R = 6371e3; // Raza Pământului în metri
+            const phi1 = lat1 * Math.PI / 180;
+            const phi2 = lat2 * Math.PI / 180;
+            const deltaPhi = (lat2 - lat1) * Math.PI / 180;
+            const deltaLambda = (lon2 - lon1) * Math.PI / 180;
+
+            const a = Math.sin(deltaPhi / 2) * Math.sin(deltaPhi / 2) +
+                      Math.cos(phi1) * Math.cos(phi2) *
+                      Math.sin(deltaLambda / 2) * Math.sin(deltaLambda / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+            return R * c; // distanța în metri
+        }
+
+        // =========================================================================
+        // CONECTARE ȘI INTERACȚIUNE BAZĂ DE DATE (CRUD)
+        // =========================================================================
+        function saveSportToDatabase() {
+            actualizeazaDateDinTabelLocal();
+            if (listăSportCurent.length === 0) {
+                showAlert("Tabelul este gol. Adăugați o activitate înainte de salvare.", "Avertisment");
+                return;
+            }
+
+            const btnSave = document.getElementById('btn-save-sport');
+            const originalHTML = btnSave.innerHTML;
+            btnSave.disabled = true;
+            btnSave.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Se salvează...';
+
+            fetch('salveaza_sport.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(listăSportCurent)
+            })
+            .then(res => res.json())
+            .then(data => {
+                btnSave.disabled = false;
+                btnSave.innerHTML = originalHTML;
+
+                if (data.status === 'success') {
+                    showToastNotification(data.message);
+                    if (!document.getElementById('sportHistorySection').classList.contains('hidden')) {
+                        incarcaIstoricSportDinDB();
+                    }
+                } else {
+                    showAlert("Eroare salvare: " + data.message, "Eroare MySQL");
+                }
+            })
+            .catch(() => {
+                btnSave.disabled = false;
+                btnSave.innerHTML = originalHTML;
+                showToastNotification("Eroare conexiune server.", false);
+            });
+        }
+
+        function toggleHistory() {
+            const section = document.getElementById('sportHistorySection');
+            if (section.classList.contains('hidden')) {
+                section.classList.remove('hidden');
+                incarcaIstoricSportDinDB();
+            } else {
+                section.classList.add('hidden');
+            }
+        }
+
+        function incarcaIstoricSportDinDB() {
+            const container = document.getElementById('historyCardsContainer');
+            container.innerHTML = '<div class="text-xs text-slate-500 py-3 text-center"><i class="fa-solid fa-spinner animate-spin"></i> Se încarcă istoricul...</div>';
+
+            fetch('incarca_sport.php')
+            .then(res => res.json())
+            .then(res => {
+                container.innerHTML = '';
+                if (res.status === 'success') {
+                    const zile = Object.keys(res.data || {});
+                    if (zile.length === 0) {
+                        container.innerHTML = '<p class="text-xs text-slate-400 py-3 text-center">Nu există istoric sportiv salvat.</p>';
+                        return;
+                    }
+
+                    zile.forEach(zi => {
+                        const dayCard = document.createElement('div');
+                        dayCard.className = 'border border-strava-border rounded-xl bg-white overflow-hidden shadow-sm mb-4';
+
+                        let totalDistZi = 0;
+                        let totalKcalZi = 0;
+
+                        let tableRowsHTML = '';
+                        res.data[zi].forEach((session) => {
+                            totalDistZi += parseFloat(session.distanta || 0);
+                            totalKcalZi += parseInt(session.calorii || 0);
+
+                            const icon = session.done ? '<i class="fa-solid fa-circle-check text-emerald-500"></i>' : '<i class="fa-solid fa-clock text-amber-500"></i>';
+                            const textStyle = session.done ? 'class="line-through text-slate-400 text-xs"' : 'class="text-slate-800 text-xs font-semibold"';
+                            
+                            tableRowsHTML += `
+                                <tr class="border-b border-strava-border">
+                                    <td class="p-3 text-center w-[50px]">${icon}</td>
+                                    <td class="p-3"><span ${textStyle}>${session.tip_activitate || 'Efort fizic'}</span></td>
+                                    <td class="p-3 text-xs text-slate-500 text-center">${session.durata || '-'}</td>
+                                    <td class="p-3 text-xs font-bold text-slate-700 text-center">${session.distanta ? (session.distanta.toFixed(2) + ' km') : '-'}</td>
+                                    <td class="p-3 text-xs font-bold text-slate-700 text-center">${session.calorii ? (session.calorii + ' kcal') : '-'}</td>
+                                    <td class="p-3 text-xs text-slate-500">${session.observatii || '-'}</td>
+                                </tr>
+                            `;
+                        });
+
+                        dayCard.innerHTML = `
+                            <div class="bg-slate-50 px-4 py-2.5 flex items-center justify-between border-b border-strava-border flex-wrap gap-2">
+                                <span class="text-xs font-bold text-slate-700">📅 Sesiune din data: ${zi}</span>
+                                <div class="flex gap-2">
+                                    <span class="px-2 py-0.5 rounded bg-orange-100 text-strava-orange text-[10px] font-extrabold uppercase">${totalDistZi.toFixed(2)} km total</span>
+                                    <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-extrabold uppercase">${totalKcalZi} kcal</span>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left">
+                                    <thead class="bg-slate-100/40 text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-strava-border">
+                                        <tr>
+                                            <th class="p-3 text-center w-[50px]">Status</th>
+                                            <th class="p-3">Antrenament</th>
+                                            <th class="p-3 text-center w-[100px]">Durată</th>
+                                            <th class="p-3 text-center w-[100px]">Distanță</th>
+                                            <th class="p-3 text-center w-[90px]">Calorii</th>
+                                            <th class="p-3">Observații / Traseu</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>${tableRowsHTML}</tbody>
+                                </table>
+                            </div>
+                        `;
+                        container.appendChild(dayCard);
+                    });
+                }
+            })
+            .catch(() => {
+                container.innerHTML = '<p class="text-xs text-rose-500 py-3 text-center">Eroare încărcare istoric sportiv.</p>';
+            });
+        }
+
+        // --- GENERARE GRAFIC CU CHART.JS (PRODUCTIVITATE PE O SAPTĂMÂNĂ) ---
+        function initPerformanceChart() {
+            fetch('incarca_sport.php')
+            .then(res => res.json())
+            .then(res => {
+                let labelsG = [];
+                let valuesG = [];
+
+                // Reconstruim ultimele 7 zile calendaristice
+                for (let i = 6; i >= 0; i--) {
+                    const d = new Date();
+                    d.setDate(d.getDate() - i);
+                    
+                    const ziSaptamanaNume = d.toLocaleDateString('ro-RO', { weekday: 'short' });
+                    const formattedDate = d.toLocaleDateString('ro-RO', { 
+                        day: '2-digit', 
+                        month: '2-digit', 
+                        year: 'numeric' 
+                    }).replace(/\//g, '-');
+
+                    labelsG.push(ziSaptamanaNume);
+
+                    let totalCaloriiSesiune = 0;
+                    if (res.status === 'success' && res.data && res.data[formattedDate]) {
+                        res.data[formattedDate].forEach(sess => {
+                            if (sessionStorage || sess.done) {
+                                totalCaloriiSesiune += parseInt(sess.calorii || 0);
+                            }
+                        });
+                    } else if (i === 0) {
+                        listăSportCurent.forEach(sess => {
+                            if (sess.done) totalCaloriiSesiune += parseInt(sess.calorii || 0);
+                        });
+                    }
+                    valuesG.push(totalCaloriiSesiune);
+                }
+
+                renderSportChart(labelsG, valuesG);
+            })
+            .catch(() => {
+                // Fallback elegant în caz că baza de date e complet goală sau offline
+                const fallbackLabels = ['Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm', 'Dum'];
+                const fallbackData = [240, 480, 0, 310, 600, 0, 0];
+                renderSportChart(fallbackLabels, fallbackData);
+            });
+        }
+
+        function renderSportChart(labelsArray, dataValues) {
+            const ctx = document.getElementById('sportChart').getContext('2d');
+            if (!ctx) return;
+
+            if (sportChartInstance) {
+                sportChartInstance.destroy();
+            }
+
+            sportChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labelsArray,
+                    datasets: [{
+                        label: 'Calorii Consumate (kcal)',
+                        data: dataValues,
+                        backgroundColor: 'rgba(252, 82, 0, 0.75)',
+                        borderColor: '#FC5200',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(230, 230, 236, 0.4)' },
+                            ticks: { color: '#6E6E73', font: { size: 10 } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#6E6E73', font: { size: 10 } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function updateChart() {
+            if (!sportChartInstance) return;
+            let caloriiAstazi = 0;
+            listăSportCurent.forEach(item => {
+                if (item.done) caloriiAstazi += parseInt(item.calorii || 0);
+            });
+            sportChartInstance.data.datasets[0].data[6] = caloriiAstazi;
+            sportChartInstance.update();
+        }
+
+        function loadTodaySportData() {
+            // Citim întâi din LocalStorage
+            const cache = localStorage.getItem('studentflow_current_sport_list');
+            if (cache) {
+                try {
+                    renderSportTable(JSON.parse(cache));
+                } catch(e) {
+                    renderSportTable([]);
+                }
+            } else {
+                renderSportTable([]);
+            }
+
+            // Apoi încercăm sincronizarea cu baza de date
+            fetch('incarca_sport.php')
+            .then(res => res.json())
+            .then(res => {
+                if (res.status === 'success' && res.data) {
+                    const astaziStr = new Date().toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-');
+                    if (res.data[astaziStr] && res.data[astaziStr].length > 0) {
+                        renderSportTable(res.data[astaziStr]);
+                        localStorage.setItem('studentflow_current_sport_list', JSON.stringify(res.data[astaziStr]));
+                    }
+                }
+            })
+            .catch(() => {});
+        }
+
+        // --- INIȚIALIZARE ---
+        window.addEventListener('load', () => {
+            initializeazaCeasSport();
+            loadTodaySportData();
+            initPerformanceChart();
+        });
+    </script>
+</body>
+</html>

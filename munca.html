@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudentFlow - Monitorizare Muncă & Task-uri</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Includere Algoritm Detector Suprapuneri Timp (Global) -->
+    <script src="conflict_detector.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        strava: {
+                            orange: '#FC5200',
+                            orangeHover: '#E04900',
+                            purple: '#7C3AED',
+                            purpleHover: '#6D28D9',
+                            bg: '#F7F7FA',
+                            textDark: '#1F1F21',
+                            textLight: '#6E6E73',
+                            border: '#E6E6EC'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F7F7FA;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #C1C1C7;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #FC5200;
+        }
+
+        .task-row-neon td:first-child {
+            border-left: 4px solid transparent;
+            transition: all 0.2s ease;
+        }
+        .task-row-neon:hover td:first-child {
+            border-left: 4px solid #FC5200;
+        }
+
+        .completed-task-opacity {
+            opacity: 0.6;
+            text-decoration: line-through;
+            background-color: #F0FDF4 !important;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+        }
+
+        .table-input:focus {
+            border-bottom: 2px solid #FC5200;
+            outline: none;
+            background-color: #FAFAFC;
+        }
+    </style>
+</head>
+<body class="bg-strava-bg text-strava-textDark min-h-screen flex flex-col font-sans selection:bg-[#FC5200] selection:text-white">
+
+    <header class="bg-white border-b border-strava-border sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-6">
+                <a href="#" class="flex items-center gap-2 group">
+                    <div class="w-9 h-9 rounded-lg bg-strava-orange flex items-center justify-center shadow-sm group-hover:scale-105 transition duration-200">
+                        <i class="fa-solid fa-briefcase text-white text-base"></i>
+                    </div>
+                    <div>
+                        <span class="text-xl font-black tracking-tight text-strava-orange">Student<span class="text-strava-textDark font-bold">Flow</span></span>
+                        <span class="block text-[9px] font-bold text-strava-textLight tracking-widest uppercase -mt-1">Workspace Muncă</span>
+                    </div>
+                </a>
+                <a href="index.html" class="hidden md:flex items-center gap-2 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 transition duration-200">
+                    <i class="fa-solid fa-chevron-left text-[9px]"></i> Dashboard Principal
+                </a>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <button class="relative w-9 h-9 rounded-full bg-slate-50 hover:bg-slate-100 border border-strava-border text-slate-600 transition flex items-center justify-center cursor-pointer" title="Notificări" onclick="showWorkToast('Nu ai notificări noi în acest moment.', true)">
+                    <i class="fa-regular fa-bell text-sm"></i>
+                    <span class="absolute top-2.5 right-2.5 w-2 h-2 bg-strava-orange rounded-full"></span>
+                </button>
+
+                <div class="flex items-center gap-2.5 bg-slate-50 border border-strava-border rounded-full py-1 pl-3 pr-1.5">
+                    <div class="text-right">
+                        <span class="block text-xs font-bold text-strava-textDark">Alexandru Popescu</span>
+                        <span class="block text-[10px] text-[#7C3AED] font-semibold">Student & Angajat</span>
+                    </div>
+                    <div class="w-8 h-8 rounded-full bg-strava-purple flex items-center justify-center font-bold text-white text-xs shadow-sm">
+                        AP
+                    </div>
+                </div>
+
+                <a href="logout.php" class="w-9 h-9 rounded-full bg-red-50 hover:bg-red-100 border border-red-200 text-red-500 transition flex items-center justify-center" title="Deconectare / Ieșire din cont">
+                    <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex-grow">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Panoul Stâng: Planificator Task-uri -->
+            <div class="lg:col-span-8 flex flex-col gap-6">
+                <section class="bg-white rounded-xl border border-strava-border p-5 shadow-sm relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-[3px] bg-strava-orange"></div>
+                    
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-4 border-b border-strava-border">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-lg bg-orange-50 text-strava-orange flex items-center justify-center">
+                                <i class="fa-solid fa-list-check text-base"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-bold text-strava-textDark">Planificator Sarcini Profesionale</h2>
+                                <p class="text-xs text-strava-textLight">Adaugă sau scanează automat sarcinile tale de la serviciu</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="toggleHistorySection()" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 transition duration-200 flex items-center gap-1.5">
+                                <i class="fa-solid fa-clock-rotate-left"></i> Vezi Istoric
+                            </button>
+                            <button onclick="openConfirmModal()" class="px-3.5 py-1.5 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg text-xs font-bold text-red-600 transition duration-200 flex items-center gap-1.5" title="Golește tabelul de lucru de astăzi">
+                                <i class="fa-solid fa-trash-can"></i> Golește Tabelul Curent
+                            </button>
+                            <button onclick="saveTasksToDatabase()" class="px-4 py-1.5 bg-strava-orange hover:bg-strava-orangeHover text-white rounded-lg text-xs font-bold shadow-sm active:scale-[0.98] transition duration-200 flex items-center gap-1.5" id="btn-save-database">
+                                <i class="fa-solid fa-floppy-disk"></i> Salvează în Baza de Date
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-amber-50 border-l-4 border-amber-500 p-3.5 rounded-r-xl mb-5 flex items-start gap-3">
+                        <i class="fa-solid fa-circle-exclamation text-amber-500 text-sm mt-0.5 shrink-0"></i>
+                        <span class="text-xs text-amber-800 leading-normal font-semibold">
+                            Atenție! Sarcinele adăugate manual sau prin scanare OCR sunt doar temporare. Dacă nu apeși pe butonul portocaliu de sus <strong class="text-strava-orange">"Salvează în Baza de Date"</strong>, task-urile tale nu vor fi înregistrate permanent în sistem!
+                        </span>
+                    </div>
+
+                    <div class="bg-[#FAFAFC] border border-strava-border rounded-xl p-4 mb-6 flex flex-col md:flex-row items-center justify-between gap-4 relative">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-sky-50 text-sky-500 flex items-center justify-center shrink-0 mt-0.5">
+                                <i class="fa-solid fa-camera text-base"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xs font-bold text-strava-textDark">Scaner OCR Inteligent Local (Offline)</h3>
+                                <p class="text-[11px] text-strava-textLight max-w-md mt-0.5">Încarcă o captură sau o poză cu task-urile. Sistemul le citește direct în browser, fără a le trimite pe internet, și le inserează automat dedesubt!</p>
+                            </div>
+                        </div>
+                        
+                        <div class="relative overflow-hidden w-full md:w-auto shrink-0">
+                            <button class="w-full md:w-auto px-4 py-2 bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold rounded-lg shadow-sm transition duration-200 flex items-center justify-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Scanează Imagine
+                            </button>
+                            <input type="file" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full" accept="image/*" onchange="scaneazaImagineMuncaLocala(this)">
+                        </div>
+                    </div>
+
+                    <div class="border border-strava-border rounded-xl overflow-hidden bg-white mb-5">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-[#F8F8FA] text-strava-textLight text-[10px] font-bold uppercase tracking-wider border-b border-strava-border">
+                                        <th class="p-3 text-center w-[50px]">Status</th>
+                                        <th class="p-3 w-[120px]">Interval Orar</th>
+                                        <th class="p-3 min-w-[150px]">Nume Task</th>
+                                        <th class="p-3 min-w-[190px]">Descriere Detaliată</th>
+                                        <th class="p-3 w-[110px]">Prioritate</th>
+                                        <th class="p-3 w-[120px]">Deadline</th>
+                                        <th class="p-3 text-center w-[60px]">Elimină</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="taskTableBody" class="divide-y divide-strava-border">
+                                    <!-- Rândurile dinamice se vor genera aici -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <button class="w-full py-3 bg-white hover:bg-slate-50 border border-dashed border-slate-300 hover:border-strava-orange rounded-xl text-slate-500 hover:text-strava-orange text-xs font-semibold transition duration-200 flex items-center justify-center gap-1.5 cursor-pointer" onclick="addNewTaskRow()">
+                        <i class="fa-solid fa-plus text-xs"></i> Adaugă un task manual nou
+                    </button>
+
+                    <!-- SECTIUNE DE PREVIZUALIZARE RAPIDĂ A ULTIMEI SALVĂRI -->
+                    <div id="quickPreviewContainer" class="mt-6 p-4 bg-sky-50/50 border border-sky-200 rounded-xl hidden">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-xs font-extrabold text-sky-800 uppercase tracking-wider flex items-center gap-1.5">
+                                <i class="fa-solid fa-circle-check text-sky-600"></i> Previzualizare Rapidă - Ultima Salvare din DB
+                            </h4>
+                            <span id="quickPreviewDate" class="text-[10px] font-bold text-sky-700 bg-white border border-sky-200 px-2 py-0.5 rounded-full">DD-MM-YYYY</span>
+                        </div>
+                        <div class="bg-white rounded-lg border border-sky-100 divide-y divide-sky-50 overflow-hidden shadow-xs">
+                            <ul id="quickPreviewList" class="text-xs divide-y divide-slate-100">
+                                <!-- Generat asincron -->
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- SECȚIUNE ISTORIC ÎN PAGINĂ -->
+                    <div class="history-section hidden" id="workHistorySection">
+                        <div class="flex items-center gap-3 mb-5 mt-6 pt-6 border-t border-strava-border">
+                            <div class="w-7 h-7 rounded-lg bg-indigo-50 text-[#7C3AED] flex items-center justify-center">
+                                <i class="fa-solid fa-clock-rotate-left text-xs"></i>
+                            </div>
+                            <h3 class="text-sm font-bold text-strava-textDark">Istoric complet salvare pe zile</h3>
+                        </div>
+                        
+                        <div id="latestSaveHistoryPanel" class="mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-xl hidden">
+                            <h4 class="text-xs font-extrabold text-emerald-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                                <i class="fa-solid fa-database text-emerald-600"></i> Ultimul Tabel Salvat Efectiv în Baza de Date
+                            </h4>
+                            <div class="overflow-x-auto bg-white rounded-lg border border-emerald-100 shadow-xs">
+                                <table class="w-full text-left">
+                                    <thead class="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase tracking-wider border-b border-emerald-100">
+                                        <tr>
+                                            <th class="p-2 text-center w-[50px]">Status</th>
+                                            <th class="p-2 w-[120px]">Interval Orar</th>
+                                            <th class="p-2">Nume Task</th>
+                                            <th class="p-2">Descriere Detaliată</th>
+                                            <th class="p-2 text-center">Prioritate</th>
+                                            <th class="p-2">Deadline</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="latestSaveHistoryBody" class="text-xs divide-y divide-slate-100">
+                                        <!-- Generat asincron -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div id="historyCardsContainer" class="flex flex-col gap-4">
+                            <!-- Datele se vor încărca aici din JS -->
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="lg:col-span-4 flex flex-col gap-5">
+                <div class="bg-white rounded-xl border border-strava-border p-5 shadow-sm relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-[3px] bg-strava-orange"></div>
+                    
+                    <div class="flex items-center gap-2.5 pb-3 mb-3 border-b border-strava-border">
+                        <div class="w-9 h-9 rounded-lg bg-orange-50 text-strava-orange flex items-center justify-center">
+                            <i class="fa-solid fa-chart-line text-base"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xs font-extrabold text-strava-textDark uppercase tracking-wider">Efort & Performanță</h3>
+                            <p class="text-[11px] text-strava-textLight">Sarcini finalizate în ultimele 7 zile</p>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container h-[220px]">
+                        <canvas id="productivityChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl border border-strava-border p-5 shadow-sm">
+                    <h3 class="text-[10px] font-extrabold text-[#7C3AED] tracking-widest uppercase mb-3">Statistici Rapide (Astăzi)</h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-slate-50 rounded-lg p-3 border border-strava-border">
+                            <span class="block text-xl font-extrabold text-strava-textDark" id="stats-total">0</span>
+                            <span class="block text-[10px] text-strava-textLight font-semibold uppercase mt-0.5">Total Task-uri</span>
+                        </div>
+                        <div class="bg-[#F0FDF4] rounded-lg p-3 border border-green-200">
+                            <span class="block text-xl font-extrabold text-emerald-600" id="stats-done">0</span>
+                            <span class="block text-[10px] text-emerald-700 font-semibold uppercase mt-0.5">Finalizate</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <div id="confirmModal" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-[100] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-200">
+        <div class="bg-white border border-strava-border rounded-xl p-5 max-w-sm w-full mx-4 shadow-xl transform scale-95 transition-transform duration-200">
+            <div class="w-10 h-10 rounded-full bg-red-50 text-red-500 flex items-center justify-center mb-3">
+                <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+            </div>
+            <h3 class="text-base font-bold text-strava-textDark mb-1">Sigur vrei să ștergi totul?</h3>
+            <p class="text-xs text-strava-textLight mb-4 leading-relaxed">Această acțiune va elimina complet toate task-urile din planificatorul de astăzi. Datele nesalvate vor fi pierdute definitiv.</p>
+            <div class="flex items-center justify-end gap-2.5">
+                <button onclick="closeConfirmModal()" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition duration-200">
+                    Renunță
+                </button>
+                <button onclick="confirmClearAll()" class="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition duration-200">
+                    Șterge Definitiv
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="infoModal" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-[100] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-200">
+        <div class="bg-white border border-strava-border rounded-xl p-5 max-w-sm w-full mx-4 shadow-xl transform scale-95 transition-transform duration-200">
+            <div class="w-10 h-10 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center mb-3">
+                <i class="fa-solid fa-server text-base"></i>
+            </div>
+            <h3 class="text-base font-bold text-strava-textDark mb-1" id="infoModalTitle">Notificare</h3>
+            <p class="text-xs text-strava-textLight mb-4 leading-relaxed" id="infoModalBody">Mesaj informativ pentru utilizator.</p>
+            <div class="flex items-center justify-end">
+                <button onclick="closeInfoModal()" class="px-4 py-1.5 bg-strava-orange hover:bg-strava-orangeHover text-white text-xs font-bold rounded-lg transition duration-200">
+                    Am înțeles
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="loadingOverlay" class="fixed inset-0 bg-white/90 backdrop-blur-xs z-[100] flex flex-col items-center justify-center opacity-0 pointer-events-none transition-opacity duration-200">
+        <div class="flex flex-col items-center max-w-xs text-center">
+            <div class="relative w-14 h-14 mb-4">
+                <div class="absolute inset-0 border-4 border-strava-orange/20 rounded-full"></div>
+                <div class="absolute inset-0 border-4 border-t-strava-orange rounded-full animate-spin"></div>
+            </div>
+            <h3 class="text-sm font-bold text-strava-textDark mb-1">Scanare OCR în desfășurare</h3>
+            <p class="text-[11px] text-strava-textLight leading-relaxed">Imaginea ta este convertită local în text. Te rugăm să nu închizi această pagină.</p>
+            <div class="w-full h-1 bg-slate-100 rounded-full mt-4 overflow-hidden">
+                <div id="ocrProgressBar" class="h-full bg-strava-orange transition-all duration-200" style="width: 0%;"></div>
+            </div>
+            <span id="ocrProgressLabel" class="text-[9px] text-[#7C3AED] font-bold uppercase tracking-wider mt-1.5">Inițializare...</span>
+        </div>
+    </div>
+
+    <div class="fixed bottom-5 right-5 flex items-center gap-2.5 px-4 py-3 bg-white border border-strava-border rounded-xl shadow-lg transition-all duration-300 transform translate-y-10 opacity-0 z-[101]" id="workToast">
+        <div id="workToastIconContainer" class="w-5 h-5 rounded-full flex items-center justify-center text-xs">
+            <i class="fa-solid fa-circle-check"></i>
+        </div>
+        <span id="workToastText" class="text-xs font-bold text-strava-textDark">Acțiune realizată cu succes!</span>
+    </div>
+
+    <footer class="border-t border-strava-border bg-white py-4 mt-8">
+    </footer>
+
+    <script>
+        const defaultTasks = [
+            { nume: "Revizuire cod proiect", descriere: "Verificare pull requests pe branch-ul master și adăugare comentarii.", prioritate: "Medie", deadline: "Azi, 17:00", interval_orar: "09:00 - 11:30", done: false },
+            { nume: "Ședință zilnică (Daily Standup)", descriere: "Prezentare progres din ziua anterioară și blocaje existente.", prioritate: "Ridicată", deadline: "Ora 10:00", interval_orar: "10:00 - 10:30", done: false }
+        ];
+
+        let currentTasks = [];
+        let performanceChartInstance = null;
+
+        function showInfoModal(title, text) {
+            const modal = document.getElementById('infoModal');
+            document.getElementById('infoModalTitle').textContent = title;
+            document.getElementById('infoModalBody').textContent = text;
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.querySelector('div').classList.remove('scale-95');
+            modal.querySelector('div').classList.add('scale-100');
+        }
+
+        function closeInfoModal() {
+            const modal = document.getElementById('infoModal');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.querySelector('div').classList.add('scale-95');
+            modal.querySelector('div').classList.remove('scale-100');
+        }
+
+        function openConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.querySelector('div').classList.remove('scale-95');
+            modal.querySelector('div').classList.add('scale-100');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.querySelector('div').classList.add('scale-95');
+            modal.querySelector('div').classList.remove('scale-100');
+        }
+
+        function confirmClearAll() {
+            currentTasks = [];
+            renderTaskTable(currentTasks);
+            updateLocalStorageFromTable();
+            closeConfirmModal();
+            showWorkToast("Toate task-urile au fost eliminate.", false);
+        }
+
+        function esteMediuIncorectPHP() {
+            return window.location.port === "5500" || window.location.protocol === "file:";
+        }
+
+        function showWorkToast(text, isSuccess = true) {
+            const toast = document.getElementById('workToast');
+            const toastText = document.getElementById('workToastText');
+            const iconContainer = document.getElementById('workToastIconContainer');
+            
+            if(toast && toastText) {
+                toastText.innerText = text;
+                
+                if (isSuccess) {
+                    toast.className = "fixed bottom-5 right-5 flex items-center gap-2.5 px-4 py-3 bg-white border border-green-200 rounded-xl shadow-lg transition-all duration-300 transform translate-y-0 opacity-100 z-[101]";
+                    iconContainer.className = "w-5 h-5 rounded-full bg-green-50 text-emerald-600 flex items-center justify-center text-xs shrink-0";
+                    iconContainer.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+                } else {
+                    toast.className = "fixed bottom-5 right-5 flex items-center gap-2.5 px-4 py-3 bg-white border border-red-200 rounded-xl shadow-lg transition-all duration-300 transform translate-y-0 opacity-100 z-[101]";
+                    iconContainer.className = "w-5 h-5 rounded-full bg-red-50 text-red-600 flex items-center justify-center text-xs shrink-0";
+                    iconContainer.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i>';
+                }
+
+                setTimeout(() => {
+                    toast.classList.add('translate-y-10', 'opacity-0');
+                }, 4000);
+            }
+        }
+
+        function renderTaskTable(tasksArray) {
+            const tbody = document.getElementById('taskTableBody');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            currentTasks = tasksArray;
+
+            tasksArray.forEach((task, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = 'task-row-neon hover:bg-slate-50 transition-all duration-150';
+                if(task.done) tr.className += ' completed-task-opacity';
+
+                tr.innerHTML = `
+                    <td class="p-3 text-center col-done">
+                        <input type="checkbox" class="w-4 h-4 rounded border-slate-300 text-strava-orange focus:ring-strava-orange/40 cursor-pointer accent-strava-orange done-chk" ${task.done ? 'checked' : ''} onchange="toggleTaskStatus(${idx}, this)">
+                    </td>
+                    <td class="p-3 col-interval">
+                        <input type="text" class="table-input w-full bg-transparent text-xs py-1 text-slate-700 font-semibold task-interval" value="${task.interval_orar || ''}" placeholder="Ex: 09:00-11:00">
+                    </td>
+                    <td class="p-3 col-task">
+                        <input type="text" class="table-input w-full bg-transparent font-semibold text-xs py-1 task-nume" value="${task.nume || ''}" placeholder="Nume task...">
+                    </td>
+                    <td class="p-3 col-desc">
+                        <input type="text" class="table-input w-full bg-transparent text-xs py-1 text-strava-textLight task-desc" value="${task.descriere || ''}" placeholder="Adaugă detalii task...">
+                    </td>
+                    <td class="p-3 col-priority">
+                        <select class="w-full bg-transparent border-0 font-bold text-xs py-1 cursor-pointer outline-none task-prioritate">
+                            <option value="Scăzută" ${task.prioritate === 'Scăzută' ? 'selected' : ''}>🟢 Scăzută</option>
+                            <option value="Medie" ${task.prioritate === 'Medie' || !task.prioritate ? 'selected' : ''}>🟡 Medie</option>
+                            <option value="Ridicată" ${task.prioritate === 'Ridicată' ? 'selected' : ''}>🔴 Ridicată</option>
+                        </select>
+                    </td>
+                    <td class="p-3 col-deadline">
+                        <input type="text" class="table-input w-full bg-transparent text-xs py-1 text-slate-600 task-deadline" value="${task.deadline || ''}" placeholder="Ex: Vineri / Data">
+                    </td>
+                    <td class="p-3 text-center col-delete">
+                        <button class="w-7 h-7 rounded bg-red-50 hover:bg-red-100 text-red-500 hover:text-red-600 flex items-center justify-center transition duration-150 cursor-pointer" onclick="deleteSingleTask(${idx})">
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Eveniment de detectare conflicte globale de la locul de muncă
+            tbody.querySelectorAll('.task-interval').forEach((el, idx) => {
+                let valoareAnterioara = el.value;
+                el.addEventListener('change', (e) => {
+                    const noulInterval = e.target.value.trim();
+                    if (!noulInterval) return;
+
+                    const conflict = detectGlobalTimeConflict(noulInterval, 'munca', idx);
+                    if (conflict) {
+                        showConflictModal(conflict,
+                            () => {
+                                updateLocalStorageFromTable();
+                                valoareAnterioara = noulInterval;
+                            },
+                            () => {
+                                e.target.value = valoareAnterioara;
+                            }
+                        );
+                    } else {
+                        updateLocalStorageFromTable();
+                        valoareAnterioara = noulInterval;
+                    }
+                });
+            });
+
+            tbody.querySelectorAll('input, select').forEach(el => {
+                el.addEventListener('input', updateLocalStorageFromTable);
+            });
+
+            actualizeazaStatisticiRapide();
+            updateProductivityChart();
+        }
+
+        function updateLocalStorageFromTable() {
+            const tbody = document.getElementById('taskTableBody');
+            if(!tbody) return;
+            const rows = tbody.querySelectorAll('tr');
+            const updatedList = [];
+
+            rows.forEach(row => {
+                updatedList.push({
+                    done: row.querySelector('.done-chk').checked,
+                    interval_orar: row.querySelector('.task-interval').value,
+                    nume: row.querySelector('.task-nume').value,
+                    descriere: row.querySelector('.task-desc').value,
+                    prioritate: row.querySelector('.task-prioritate').value.replace(/[🟢🟡🔴\s]+/g, ''),
+                    deadline: row.querySelector('.task-deadline').value
+                });
+            });
+            currentTasks = updatedList;
+            localStorage.setItem('studentflow_work_tasks', JSON.stringify(updatedList));
+            actualizeazaStatisticiRapide();
+            updateProductivityChart();
+        }
+
+        function actualizeazaStatisticiRapide() {
+            const total = currentTasks.length;
+            const completed = currentTasks.filter(t => t.done).length;
+            
+            document.getElementById('stats-total').textContent = total;
+            document.getElementById('stats-done').textContent = completed;
+        }
+
+        function addNewTaskRow() {
+            currentTasks.push({ nume: "", descriere: "", prioritate: "Medie", deadline: "", interval_orar: "", done: false });
+            renderTaskTable(currentTasks);
+            updateLocalStorageFromTable();
+        }
+
+        function deleteSingleTask(idx) {
+            currentTasks.splice(idx, 1);
+            renderTaskTable(currentTasks);
+            updateLocalStorageFromTable();
+            showWorkToast("Sarcina a fost eliminată din tabel.", false);
+        }
+
+        function toggleTaskStatus(idx, chk) {
+            const row = chk.closest('tr');
+            if(chk.checked) {
+                row.classList.add('completed-task-opacity');
+            } else {
+                row.classList.remove('completed-task-opacity');
+            }
+            updateLocalStorageFromTable();
+        }
+
+        async function scaneazaImagineMuncaLocala(fileInput) {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const overlay = document.getElementById('loadingOverlay');
+            const progressLabel = document.getElementById('ocrProgressLabel');
+            const progressBar = document.getElementById('ocrProgressBar');
+
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+            progressLabel.textContent = "Se pregătește imaginea...";
+            progressBar.style.width = "10%";
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const imageBase64 = e.target.result;
+
+                try {
+                    const result = await Tesseract.recognize(
+                        imageBase64,
+                        'ron+eng',
+                        { logger: m => {
+                            if (m.status === 'recognizing') {
+                                const progress = Math.round(m.progress * 100);
+                                progressLabel.textContent = `Procesare text: ${progress}%`;
+                                progressBar.style.width = `${progress}%`;
+                            }
+                        }}
+                    );
+
+                    const textExtras = result.data.text;
+                    if (!textExtras || textExtras.trim().length === 0) {
+                        showInfoModal("Eroare Scanare", "Nu s-a putut citi niciun text din această imagine. Te rugăm să încerci o poză mai clară.");
+                        overlay.classList.add('opacity-0', 'pointer-events-none');
+                        return;
+                    }
+
+                    const linii = textExtras.split('\n')
+                                           .map(l => l.trim())
+                                           .filter(l => l.length > 3);
+
+                    const taskuriExistente = [...currentTasks];
+
+                    linii.forEach(linie => {
+                        let linieCurata = linie.replace(/^[\s\-\*•\d\.\)]+/, '').trim();
+                        if (linieCurata.length < 3) return;
+
+                        let prioritate = "Medie"; 
+                        if (/ridicat|urgent|mare|important|high|asap/i.test(linieCurata)) {
+                            prioritate = "Ridicată";
+                        } else if (/scazut|mic|lejer|low|prio\s*3/i.test(linieCurata)) {
+                            prioritate = "Scăzută";
+                        }
+
+                        let deadline = "";
+                        const deadlineMatch = linieCurata.match(/(ora\s*\d{1,2}[:.]\d{2}|pana\s+la\s+\w+|deadline[:\s]*[a-zA-Z0-9\s]+|vineri|azi|maine|luni|miercuri|\d{2}[\/\.-]\d{2})/i);
+                        if (deadlineMatch) {
+                            deadline = deadlineMatch[0].trim();
+                        }
+
+                        let interval_orar = "";
+                        const intervalMatch = linieCurata.match(/(\d{1,2}[:.]\d{2}\s*-\s*\d{1,2}[:.]\d{2})/);
+                        if (intervalMatch) {
+                            interval_orar = intervalMatch[0].trim();
+                        }
+
+                        let nume = "";
+                        let descriere = "";
+                        let indexSeparator = -1;
+                        
+                        const separatori = [' - ', ' – ', ' — ', ' : ', ': ', ' | '];
+                        for (let sep of separatori) {
+                            let idx = linieCurata.indexOf(sep);
+                            if (idx !== -1 && (indexSeparator === -1 || idx < indexSeparator)) {
+                                indexSeparator = idx;
+                                nume = linieCurata.substring(0, idx).trim();
+                                descriere = linieCurata.substring(idx + sep.length).trim();
+                            }
+                        }
+
+                        if (indexSeparator === -1) {
+                            nume = linieCurata;
+                            descriere = "-";
+                        }
+
+                        taskuriExistente.push({
+                            nume: nume,
+                            descriere: descriere,
+                            prioritate: prioritate,
+                            deadline: deadline || "Planificat",
+                            interval_orar: interval_orar || "",
+                            done: false
+                        });
+                    });
+
+                    overlay.classList.add('opacity-0', 'pointer-events-none');
+
+                    if (taskuriExistente.length > currentTasks.length) {
+                        renderTaskTable(taskuriExistente);
+                        updateLocalStorageFromTable();
+                        showWorkToast("Scanare finalizată! Task-urile noi au fost adăugate în tabel.", true);
+                    } else {
+                        showInfoModal("Eroare Analiză", "Nu am putut identifica linii noi de task-uri.");
+                    }
+
+                } catch (err) {
+                    console.error("Eroare OCR locală:", err);
+                    overlay.classList.add('opacity-0', 'pointer-events-none');
+                    showInfoModal("Eroare OCR", "A apărut o eroare la analizarea imaginii local.");
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveTasksToDatabase() {
+            updateLocalStorageFromTable();
+            if(currentTasks.length === 0) {
+                showInfoModal("Avertisment", "Nu poți salva un tabel gol.");
+                return;
+            }
+
+            const btnSave = document.getElementById('btn-save-database');
+            const originalHTML = btnSave.innerHTML;
+            btnSave.disabled = true;
+            btnSave.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Se salvează...';
+
+            const acum = new Date();
+            const an = acum.getFullYear();
+            const luna = String(acum.getMonth() + 1).padStart(2, '0');
+            const zi = String(acum.getDate()).padStart(2, '0');
+            const ore = String(acum.getHours()).padStart(2, '0');
+            const minute = String(acum.getMinutes()).padStart(2, '0');
+            const secunde = String(acum.getSeconds()).padStart(2, '0');
+
+            const dataSalvareLocal = `${an}-${luna}-${zi}`; 
+            const dataOraSalvareLocal = `${an}-${luna}-${zi} ${ore}:${minute}:${secunde}`; 
+
+            const pachetSalvare = {
+                data_salvare: dataSalvareLocal,
+                created_at: dataOraSalvareLocal,
+                tasks: currentTasks
+            };
+
+            const localHistoryBackup = JSON.parse(localStorage.getItem('studentflow_work_history_local')) || {};
+            localHistoryBackup[dataSalvareLocal] = currentTasks.map((t, idx) => ({
+                id: Date.now() + idx,
+                nume: t.nume,
+                descriere: t.descriere,
+                prioritate: t.prioritate,
+                deadline: t.deadline,
+                interval_orar: t.interval_orar,
+                done: t.done
+            }));
+            localStorage.setItem('studentflow_work_history_local', JSON.stringify(localHistoryBackup));
+
+            fetch('salveaza_munca.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(pachetSalvare)
+            })
+            .then(async res => {
+                const text = await res.text();
+                try {
+                    return JSON.parse(text);
+                } catch(e) {
+                    throw new Error("Serverul a returnat un răspuns nevalid:\n\n" + text.substring(0, 300));
+                }
+            })
+            .then(data => {
+                btnSave.disabled = false;
+                btnSave.innerHTML = originalHTML;
+                
+                if(data.status === 'success') {
+                    showWorkToast(data.message, true); 
+                    initPerformanceChart(); 
+
+                    if(!document.getElementById('workHistorySection').classList.contains('hidden')) {
+                        incarcaUltimaSalvarePreview();
+                        loadHistoryFromDatabase();
+                    }
+                } else {
+                    showWorkToast("Eroare MySQL: " + data.message, false); 
+                    showInfoModal("Eroare Conexiune MySQL", data.message);
+                }
+            })
+            .catch(err => {
+                btnSave.disabled = false;
+                btnSave.innerHTML = originalHTML;
+                showInfoModal("Eroare de Execuție", err.message);
+                initPerformanceChart(); 
+
+                if(!document.getElementById('workHistorySection').classList.contains('hidden')) {
+                    incarcaUltimaSalvarePreview();
+                    loadHistoryFromDatabase();
+                }
+            });
+        }
+
+        function incarcaUltimaSalvarePreview() {
+            function renderPreviewList(data) {
+                const previewContainer = document.getElementById('quickPreviewContainer');
+                const previewList = document.getElementById('quickPreviewList');
+                const previewDate = document.getElementById('quickPreviewDate');
+
+                const zile = Object.keys(data);
+                if (zile.length > 0) {
+                    const ultimaZi = zile[0]; 
+                    const taskuriUltimaZi = data[ultimaZi];
+
+                    previewDate.textContent = `Salvare din: ${ultimaZi}`;
+                    previewList.innerHTML = '';
+
+                    taskuriUltimaZi.forEach(t => {
+                        const iconClass = t.done ? 'fa-solid fa-circle-check text-emerald-500' : 'fa-solid fa-clock text-amber-500';
+                        const li = document.createElement('li');
+                        li.className = 'p-2.5 flex items-center justify-between hover:bg-slate-50 transition';
+                        
+                        li.innerHTML = `
+                            <div class="flex items-center gap-2">
+                                <i class="${iconClass}"></i>
+                                <span class="${t.done ? 'line-through text-slate-400' : 'font-semibold text-slate-800'}">${t.nume || 'Fără denumire'}</span>
+                                <span class="text-[10px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded font-medium">${t.interval_orar || 'Fără oră'}</span>
+                            </div>
+                            <span class="text-[10px] text-slate-500 max-w-xs truncate">${t.descriere || '-'}</span>
+                        `;
+                        previewList.appendChild(li);
+                    });
+
+                    previewContainer.classList.remove('hidden');
+                } else {
+                    previewContainer.classList.add('hidden');
+                }
+            }
+
+            fetch('incarca_istoric_munca.php')
+            .then(async res => {
+                const text = await res.text();
+                try {
+                    return JSON.parse(text);
+                } catch(e) {
+                    throw new Error("Răspuns PHP nevalid");
+                }
+            })
+            .then(res => {
+                if (res.status === 'success' && res.data) {
+                    renderPreviewList(res.data);
+                } else {
+                    throw new Error();
+                }
+            })
+            .catch(() => {
+                const localHistory = JSON.parse(localStorage.getItem('studentflow_work_history_local'));
+                if (localHistory && Object.keys(localHistory).length > 0) {
+                    renderPreviewList(localHistory);
+                }
+            });
+        }
+
+        function toggleHistorySection() {
+            const section = document.getElementById('workHistorySection');
+            if(section.classList.contains('hidden')) {
+                section.classList.remove('hidden');
+                loadHistoryFromDatabase();
+                incarcaUltimaSalvarePreview(); 
+            } else {
+                section.classList.add('hidden');
+                document.getElementById('quickPreviewContainer').classList.add('hidden');
+            }
+        }
+
+        function loadHistoryFromDatabase() {
+            const container = document.getElementById('historyCardsContainer');
+            const latestHistoryPanel = document.getElementById('latestSaveHistoryPanel');
+            const latestHistoryBody = document.getElementById('latestSaveHistoryBody');
+            
+            container.innerHTML = '';
+            latestHistoryBody.innerHTML = '';
+            latestHistoryPanel.classList.add('hidden');
+
+            function renderHistoryUI(data) {
+                const zile = Object.keys(data || {});
+                if(zile.length === 0) {
+                    container.innerHTML = '<p class="text-slate-400 text-xs py-4 text-center">Nu există istoric salvat.</p>';
+                    return;
+                }
+
+                const ultimaZiSalvare = zile[0];
+                const taskuriUltimaSalvare = data[ultimaZiSalvare];
+
+                taskuriUltimaSalvare.forEach(task => {
+                    const icon = task.done ? '<i class="fa-solid fa-circle-check text-emerald-500"></i>' : '<i class="fa-solid fa-clock text-amber-500"></i>';
+                    const textStyle = task.done ? 'class="line-through text-slate-400"' : 'class="font-semibold text-slate-800"';
+                    const tr = document.createElement('tr');
+                    tr.className = 'border-b border-slate-100 hover:bg-slate-50 transition duration-150';
+                    tr.innerHTML = `
+                        <td class="p-2 text-center">${icon}</td>
+                        <td class="p-2 text-slate-600 font-semibold">${task.interval_orar || '-'}</td>
+                        <td class="p-2"><span ${textStyle}>${task.nume || 'Fără nume'}</span></td>
+                        <td class="p-2 text-slate-500">${task.descriere || '-'}</td>
+                        <td class="p-2 text-center"><span class="px-2 py-0.5 rounded text-[9px] font-bold bg-[#7C3AED]/10 text-[#7C3AED]">${task.prioritate || 'Medie'}</span></td>
+                        <td class="p-2 text-slate-500">${task.deadline || '-'}</td>
+                    `;
+                    latestHistoryBody.appendChild(tr);
+                });
+                latestHistoryPanel.classList.remove('hidden');
+
+                zile.forEach(zi => {
+                    const dayCard = document.createElement('div');
+                    dayCard.className = 'border border-strava-border rounded-xl bg-white overflow-hidden shadow-sm mb-4';
+
+                    let tableRowsHTML = '';
+                    data[zi].forEach(task => {
+                        const icon = task.done ? '<i class="fa-solid fa-circle-check text-emerald-500"></i>' : '<i class="fa-solid fa-clock text-amber-500 font-normal"></i>';
+                        const textStyle = task.done ? 'class="line-through text-slate-400 text-xs"' : 'class="text-slate-800 text-xs font-semibold"';
+                        
+                        tableRowsHTML += `
+                            <tr class="border-b border-strava-border">
+                                <td class="p-3 text-center w-[50px]">${icon}</td>
+                                <td class="p-3 text-xs font-semibold text-slate-600">${task.interval_orar || '-'}</td>
+                                <td class="p-3"><span ${textStyle}>${task.nume || 'Fără nume'}</span></td>
+                                <td class="p-3 text-xs text-slate-500">${task.descriere || '-'}</td>
+                                <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#7C3AED]/10 text-[#7C3AED] border border-[#7C3AED]/20">${task.prioritate || 'Medie'}</span></td>
+                                <td class="p-3 text-xs text-slate-500">${task.deadline || '-'}</td>
+                            </tr>
+                        `;
+                    });
+
+                    dayCard.innerHTML = `
+                        <div class="bg-slate-50 px-4 py-2.5 flex items-center justify-between border-b border-strava-border">
+                            <span class="text-xs font-bold text-slate-700">📅 Dată Planificare: ${zi}</span>
+                            <span class="px-2 py-0.5 rounded bg-[#FC5200]/10 text-strava-orange text-[10px] font-extrabold uppercase">Sarcini: ${data[zi].length}</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left">
+                                <thead class="bg-slate-100/40 text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-strava-border">
+                                    <tr>
+                                        <th class="p-3 text-center w-[50px]">Status</th>
+                                        <th class="p-3 w-[120px]">Interval Orar</th>
+                                        <th class="p-3">Nume Task</th>
+                                        <th class="p-3">Descriere</th>
+                                        <th class="p-3 text-center">Prioritate</th>
+                                        <th class="p-3">Deadline</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${tableRowsHTML}</tbody>
+                            </table>
+                        </div>
+                    `;
+                    container.appendChild(dayCard);
+                });
+
+                document.getElementById('workHistorySection').scrollIntoView({ behavior: 'smooth' });
+            }
+
+            fetch('incarca_istoric_munca.php')
+            .then(async res => {
+                const text = await res.text();
+                try {
+                    return JSON.parse(text);
+                } catch(e) {
+                    throw new Error();
+                }
+            })
+            .then(res => {
+                if (res.status === 'success' && res.data) {
+                    renderHistoryUI(res.data);
+                } else {
+                    throw new Error();
+                }
+            })
+            .catch(() => {
+                const localHistory = JSON.parse(localStorage.getItem('studentflow_work_history_local'));
+                renderHistoryUI(localHistory);
+            });
+        }
+
+        function initPerformanceChart() {
+            if (esteMediuIncorectPHP()) {
+                const fallbackLabels = ['Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm', 'Dum'];
+                const fallbackData = [1, 2, 0, 1, 3, 0, 0];
+                fallbackData[6] = currentTasks.filter(t => t.done).length;
+                renderChart(fallbackLabels, fallbackData);
+                return;
+            }
+
+            fetch('incarca_istoric_munca.php')
+            .then(async res => {
+                const text = await res.text();
+                try {
+                    return JSON.parse(text);
+                } catch(e) {
+                    throw new Error();
+                }
+            })
+            .then(res => {
+                let chartLabels = [];
+                let chartData = [];
+                
+                for (let i = 6; i >= 0; i--) {
+                    const d = new Date();
+                    d.setDate(d.getDate() - i);
+                    const labelZi = d.toLocaleDateString('ro-RO', { weekday: 'short' });
+                    const formattedDate = d.toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-');
+                    
+                    chartLabels.push(labelZi);
+                    
+                    let doneCount = 0;
+                    if (res.status === 'success' && res.data && res.data[formattedDate]) {
+                        doneCount = res.data[formattedDate].filter(t => t.done).length;
+                    } else if (i === 0) {
+                        doneCount = currentTasks.filter(t => t.done).length;
+                    }
+                    chartData.push(doneCount);
+                }
+                
+                renderChart(chartLabels, chartData);
+            })
+            .catch(() => {
+                const fallbackLabels = ['Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm', 'Dum'];
+                const fallbackData = [1, 2, 0, 1, 3, 0, 0];
+                fallbackData[6] = currentTasks.filter(t => t.done).length; 
+                renderChart(fallbackLabels, fallbackData);
+            });
+        }
+
+        function updateProductivityChart() {
+            if (!performanceChartInstance) return;
+            const currentDoneCount = currentTasks.filter(t => t.done).length;
+            performanceChartInstance.data.datasets[0].data[6] = currentDoneCount;
+            performanceChartInstance.update();
+        }
+
+        function renderChart(labels, dataValues) {
+            const ctx = document.getElementById('productivityChart').getContext('2d');
+            if (!ctx) return;
+
+            if (performanceChartInstance) {
+                performanceChartInstance.destroy();
+            }
+
+            performanceChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Sarcini Finalizate',
+                        data: dataValues,
+                        borderColor: '#FC5200', 
+                        backgroundColor: 'rgba(252, 82, 0, 0.05)',
+                        borderWidth: 3,
+                        pointBackgroundColor: '#FFFFFF',
+                        pointBorderColor: '#FC5200',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        fill: true,
+                        tension: 0.35
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            min: 0, 
+                            grid: {
+                                color: 'rgba(230, 230, 236, 0.5)'
+                            },
+                            ticks: {
+                                stepSize: 1,
+                                precision: 0,
+                                color: '#6E6E73'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                color: '#6E6E73'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        window.addEventListener('load', () => {
+            const cache = localStorage.getItem('studentflow_work_tasks');
+            if(cache) {
+                try { 
+                    renderTaskTable(JSON.parse(cache)); 
+                } catch(e) { 
+                    renderTaskTable(defaultTasks); 
+                }
+            } else {
+                renderTaskTable(defaultTasks);
+            }
+            initPerformanceChart();
+        });
+    </script>
+</body>
+</html>

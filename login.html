@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudentFlow - Autentificare</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        strava: {
+                            orange: '#FC5200',
+                            orangeHover: '#E04900',
+                            dark: '#1F1F21',
+                            grayLight: '#F7F7FA',
+                            textLight: '#6E6E73',
+                            border: '#E6E6EC'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-strava-grayLight text-strava-dark min-h-screen flex flex-col items-center justify-center font-sans px-4">
+
+    <div class="max-w-md w-full bg-white rounded-3xl border border-strava-border p-8 shadow-xl relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-[5px] bg-strava-orange"></div>
+        
+        <!-- Brand Logo -->
+        <div class="flex flex-col items-center mb-8">
+            <div class="w-12 h-12 rounded-2xl bg-strava-orange flex items-center justify-center shadow-lg shadow-orange-200 mb-2">
+                <i class="fa-solid fa-bolt text-white text-xl"></i>
+            </div>
+            <h1 class="text-2xl font-black tracking-tight text-strava-orange">Student<span class="text-strava-dark">Flow</span></h1>
+            <p class="text-xs text-strava-textLight font-semibold uppercase tracking-widest mt-0.5">Workspace Academic</p>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="flex border-b border-strava-border mb-6">
+            <button onclick="switchTab('login')" id="tab-login" class="flex-1 pb-3 text-sm font-bold border-b-2 border-strava-orange text-strava-orange transition duration-150">Conectare</button>
+            <button onclick="switchTab('register')" id="tab-register" class="flex-1 pb-3 text-sm font-bold border-b-2 border-transparent text-strava-textLight hover:text-strava-dark transition duration-150">Creare Cont</button>
+        </div>
+
+        <!-- Caseta pentru Mesaje de Eroare/Succes -->
+        <div id="message-box" class="hidden mb-4 p-3.5 rounded-xl text-xs font-semibold"></div>
+
+        <!-- Formular Conectare -->
+        <form id="login-form" class="space-y-4" onsubmit="handleAuth(event, 'login')">
+            <div>
+                <label class="block text-[10px] font-black uppercase text-strava-textLight mb-1.5">Adresă de Email</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-strava-textLight">
+                        <i class="fa-regular fa-envelope"></i>
+                    </span>
+                    <input type="email" name="email" required placeholder="nume@studentflow.ro" class="w-full pl-9 pr-4 py-2.5 text-xs bg-strava-grayLight border border-strava-border rounded-xl focus:border-strava-orange focus:ring-1 focus:ring-strava-orange outline-none font-medium">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-black uppercase text-strava-textLight mb-1.5">Parolă</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-strava-textLight">
+                        <i class="fa-solid fa-lock"></i>
+                    </span>
+                    <input type="password" name="parola" required placeholder="••••••••" class="w-full pl-9 pr-4 py-2.5 text-xs bg-strava-grayLight border border-strava-border rounded-xl focus:border-strava-orange focus:ring-1 focus:ring-strava-orange outline-none font-medium">
+                </div>
+            </div>
+
+            <button type="submit" class="w-full py-3 bg-strava-orange hover:bg-strava-orangeHover text-white text-xs font-bold rounded-xl transition duration-150 shadow-md shadow-orange-100 cursor-pointer">
+                Conectează-te în Cont
+            </button>
+        </form>
+
+        <!-- Formular Înregistrare Student -->
+        <form id="register-form" class="space-y-4 hidden" onsubmit="handleAuth(event, 'register')">
+            <div>
+                <label class="block text-[10px] font-black uppercase text-strava-textLight mb-1.5">Nume Complet Student</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-strava-textLight">
+                        <i class="fa-regular fa-user"></i>
+                    </span>
+                    <input type="text" name="nume" required placeholder="Alexandru Popescu" class="w-full pl-9 pr-4 py-2.5 text-xs bg-strava-grayLight border border-strava-border rounded-xl focus:border-strava-orange focus:ring-1 focus:ring-strava-orange outline-none font-medium">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-black uppercase text-strava-textLight mb-1.5">Adresă de Email Facultate</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-strava-textLight">
+                        <i class="fa-regular fa-envelope"></i>
+                    </span>
+                    <input type="email" name="email" required placeholder="nume@studentflow.ro" class="w-full pl-9 pr-4 py-2.5 text-xs bg-strava-grayLight border border-strava-border rounded-xl focus:border-strava-orange focus:ring-1 focus:ring-strava-orange outline-none font-medium">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-black uppercase text-strava-textLight mb-1.5">Alege o Parolă Securizată</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-strava-textLight">
+                        <i class="fa-solid fa-lock"></i>
+                    </span>
+                    <input type="password" name="parola" required placeholder="Minim 6 caractere" class="w-full pl-9 pr-4 py-2.5 text-xs bg-strava-grayLight border border-strava-border rounded-xl focus:border-strava-orange focus:ring-1 focus:ring-strava-orange outline-none font-medium">
+                </div>
+            </div>
+
+            <button type="submit" class="w-full py-3 bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold rounded-xl transition duration-150 shadow-md shadow-purple-100 cursor-pointer">
+                Creează Cont de Student
+            </button>
+        </form>
+    </div>
+
+    <script>
+        let currentTab = 'login';
+
+        function switchTab(tab) {
+            currentTab = tab;
+            const tabLogin = document.getElementById('tab-login');
+            const tabRegister = document.getElementById('tab-register');
+            const formLogin = document.getElementById('login-form');
+            const formRegister = document.getElementById('register-form');
+            const msgBox = document.getElementById('message-box');
+
+            msgBox.classList.add('hidden');
+
+            if (tab === 'login') {
+                tabLogin.className = "flex-1 pb-3 text-sm font-bold border-b-2 border-strava-orange text-strava-orange transition duration-150";
+                tabRegister.className = "flex-1 pb-3 text-sm font-bold border-b-2 border-transparent text-strava-textLight hover:text-strava-dark transition duration-150";
+                formLogin.classList.remove('hidden');
+                formRegister.classList.add('hidden');
+            } else {
+                tabRegister.className = "flex-1 pb-3 text-sm font-bold border-b-2 border-[#7C3AED] text-[#7C3AED] transition duration-150";
+                tabLogin.className = "flex-1 pb-3 text-sm font-bold border-b-2 border-transparent text-strava-textLight hover:text-strava-dark transition duration-150";
+                formRegister.classList.remove('hidden');
+                formLogin.classList.add('hidden');
+            }
+        }
+
+        function handleAuth(event, action) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+            formData.append('action', action);
+
+            const msgBox = document.getElementById('message-box');
+
+            fetch('login_action.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    msgBox.className = "mb-4 p-3.5 rounded-xl text-xs font-semibold bg-emerald-50 border border-emerald-100 text-emerald-800";
+                    msgBox.textContent = data.message;
+                    msgBox.classList.remove('hidden');
+                    
+                    if (action === 'login') {
+                        setTimeout(() => {
+                            window.location.href = 'index.html';
+                        }, 1000);
+                    } else {
+                        setTimeout(() => {
+                            switchTab('login');
+                            form.reset();
+                        }, 1500);
+                    }
+                } else {
+                    msgBox.className = "mb-4 p-3.5 rounded-xl text-xs font-semibold bg-red-50 border border-red-100 text-red-800";
+                    msgBox.textContent = data.message;
+                    msgBox.classList.remove('hidden');
+                }
+            })
+            .catch(err => {
+                console.error("Eroare de rețea:", err);
+                msgBox.className = "mb-4 p-3.5 rounded-xl text-xs font-semibold bg-red-50 border border-red-100 text-red-800";
+                msgBox.textContent = "Conexiunea cu serverul local a eșuat. Verifică XAMPP.";
+                msgBox.classList.remove('hidden');
+            });
+        }
+    </script>
+</body>
+</html>

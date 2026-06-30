@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudentFlow - Dashboard Strava Style</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        strava: {
+                            orange: '#FC5200',
+                            orangeHover: '#E04900',
+                            dark: '#1F1F21',
+                            grayLight: '#F7F7FA',
+                            textLight: '#6E6E73',
+                            border: '#E6E6EC'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F7F7FA;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #C1C1C7;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #FC5200;
+        }
+        
+        .strava-shadow {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-strava-grayLight text-strava-dark min-h-screen flex flex-col font-sans selection:bg-strava-orange selection:text-white">
+
+    <!-- Header unificat premium în stilul Strava -->
+    <header class="bg-white border-b border-strava-border sticky top-0 z-50 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-strava-orange flex items-center justify-center shadow-md shadow-orange-200">
+                    <i class="fa-solid fa-bolt text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black tracking-tight text-strava-orange">Student<span class="text-strava-dark font-bold">Flow</span></h1>
+                    <p class="text-[9px] font-bold text-strava-textLight tracking-widest uppercase -mt-1">Panou Control Central</p>
+                </div>
+            </div>
+
+            <!-- Ceas timp real PC -->
+            <div class="bg-strava-grayLight border border-strava-border rounded-lg py-1 px-3 text-xs font-bold text-slate-700 flex items-center gap-2">
+                <i class="fa-regular fa-clock text-strava-orange animate-pulse"></i>
+                <span id="pc-clock">--:--:-- | --/--/----</span>
+            </div>
+
+            <!-- Info Profil & Logout -->
+            <div class="flex items-center gap-3">
+                <div class="hidden sm:flex items-center gap-2 bg-strava-grayLight border border-strava-border rounded-full py-1 pl-3 pr-1.5">
+                    <div class="text-right">
+                        <span id="user-display-name" class="block text-xs font-bold text-strava-dark">Se încarcă...</span>
+                        <span id="user-display-role" class="block text-[10px] text-strava-orange font-semibold">StudentFlow</span>
+                    </div>
+                    <div id="user-initials" class="w-8 h-8 rounded-full bg-strava-orange flex items-center justify-center font-bold text-white text-xs shadow-sm">
+                        --
+                    </div>
+                </div>
+                <a href="logout.php" class="w-9 h-9 rounded-full bg-red-50 hover:bg-red-100 border border-red-200 text-red-500 transition flex items-center justify-center" title="Deconectare">
+                    <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Zona Centrală Dashboard -->
+    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex-grow flex flex-col gap-6">
+        
+        <!-- SECȚIUNEA DE STATISTICI & ANALIZĂ ÎN TIMP REAL -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            
+            <!-- STÂNGA: Timeline & Sarcina Curentă (7/12) -->
+            <div class="lg:col-span-7 flex flex-col gap-6">
+                
+                <!-- Card Sarcina Curentă (Scanare în Timp Real) -->
+                <div class="bg-white rounded-2xl border border-strava-border p-6 strava-shadow relative overflow-hidden flex flex-col justify-between min-h-[220px]">
+                    <div class="absolute top-0 left-0 w-full h-[4px] bg-strava-orange"></div>
+                    
+                    <div>
+                        <span class="px-2.5 py-1 rounded-full bg-orange-100 text-strava-orange text-[10px] font-black uppercase tracking-wider">
+                            <i class="fa-solid fa-circle-play mr-1 animate-pulse"></i> Sarcina în desfășurare acum
+                        </span>
+                        <h2 class="text-2xl font-black text-strava-dark mt-4" id="current-task-title">Se încarcă activitățile...</h2>
+                        <p class="text-xs text-strava-textLight mt-1 flex items-center gap-1.5">
+                            <i class="fa-regular fa-calendar-check text-slate-400"></i>
+                            <span id="current-task-details">Sistemul scanează toate tabelele de activități locale.</span>
+                        </p>
+                    </div>
+
+                    <div class="mt-4 pt-4 border-t border-strava-border flex items-center justify-between" id="current-task-footer">
+                        <span class="text-xs font-bold text-strava-orange" id="current-task-time">00:00 - 00:00</span>
+                        <span id="current-task-source" class="text-[10px] bg-slate-100 text-slate-600 font-extrabold px-2 py-0.5 rounded-md uppercase tracking-wider">Planer</span>
+                    </div>
+                </div>
+
+                <!-- Card Agenda de Astăzi (Sarcini Următoare) -->
+                <div class="bg-white rounded-2xl border border-strava-border p-6 strava-shadow flex-grow flex flex-col">
+                    <h3 class="text-sm font-black text-strava-dark uppercase tracking-wider border-b border-strava-border pb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-list-ul text-strava-orange"></i> Agenda Ta pentru Restul Zilei
+                    </h3>
+                    
+                    <!-- Containerul Timeline-ului -->
+                    <div class="flex-grow mt-4 overflow-y-auto max-h-[280px] pr-1">
+                        <ul id="timeline-list" class="relative border-l-2 border-slate-100 ml-3 space-y-5 py-2">
+                            <!-- Activitățile viitoare se injectează aici -->
+                        </ul>
+                        <div id="timeline-empty" class="hidden text-center py-8 text-slate-400 text-xs font-semibold">
+                            <i class="fa-solid fa-calendar-minus text-3xl text-slate-300 mb-2 block"></i>
+                            Nu mai ai alte sarcini programate pentru astăzi. Profită de timp!
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- DREAPTA: Propunere Inteligentă Antrenament (5/12) -->
+            <div class="lg:col-span-5 flex flex-col gap-6">
+                
+                <!-- Card Algoritm Antrenament Optim (Cerința 2) -->
+                <div class="bg-white rounded-2xl border border-strava-border p-6 strava-shadow relative overflow-hidden flex flex-col justify-between min-h-[220px] bg-gradient-to-br from-white to-orange-50/20">
+                    <div class="absolute top-0 left-0 w-full h-[4px] bg-emerald-500"></div>
+                    
+                    <div>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black uppercase tracking-wider">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Smart Proposed Slot
+                        </span>
+                        <h2 class="text-xl font-black text-slate-900 mt-4">Interval Optim pentru Antrenament</h2>
+                        <p class="text-xs text-slate-600 mt-2 leading-relaxed" id="workout-suggestion-text">
+                            Sistemul citește toate orele ocupate de studiu, facultate, mese și muncă pentru a depista cea mai lungă fereastră liberă pentru efort fizic.
+                        </p>
+                    </div>
+
+                    <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
+                        <div class="flex items-center gap-1.5 text-emerald-600 font-extrabold text-sm" id="workout-time-slot">
+                            <i class="fa-solid fa-person-running"></i> <span>Calculare...</span>
+                        </div>
+                        <a href="sport.html" class="px-3 py-1.5 bg-strava-orange hover:bg-strava-orangeHover text-white text-[11px] font-bold rounded-lg transition">
+                            Începe Antrenament
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Info Card despre algoritmul Strava Style -->
+                <div class="bg-white rounded-2xl border border-strava-border p-6 strava-shadow relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-[4px] bg-strava-orange"></div>
+                    <h3 class="text-xs font-black text-strava-dark uppercase tracking-wider mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-info text-strava-orange"></i> Analiză de Sincronizare Activă
+                    </h3>
+                    <p class="text-[11px] text-strava-textLight leading-relaxed">
+                        Toate cele 4 workspace-uri sunt monitorizate în timp real de pe calculatorul tău. Dacă editezi un interval orar pe una din pagini care se suprapune cu alta, vei fi notificat instantaneu pentru a rezolva conflictul de timp.
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- CELE 4 CARTONASE DE MONITORIZARE ACTIVE (Strava Premium Style) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            
+            <!-- 1. Card Studiu & Orar -->
+            <a href="studiu.html" class="group bg-white rounded-2xl border border-strava-border p-5 strava-shadow hover:border-strava-orange transition duration-200 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-[4px] h-full bg-[#7C3AED] group-hover:w-[6px] transition-all"></div>
+                <div class="flex items-center justify-between">
+                    <div class="w-10 h-10 rounded-xl bg-purple-50 text-[#7C3AED] flex items-center justify-center group-hover:scale-110 transition duration-200">
+                        <i class="fa-solid fa-graduation-cap text-lg"></i>
+                    </div>
+                    <span class="text-[10px] bg-purple-50 text-[#7C3AED] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">Workspace</span>
+                </div>
+                <h3 class="text-sm font-black text-strava-dark mt-4 group-hover:text-strava-orange transition">Studiu & Orar</h3>
+                <p class="text-xs text-strava-textLight mt-1">Planificator zilnic, orar universitar din link și monitorizare timp de învățare.</p>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold text-strava-dark">
+                    <span>Vezi cursuri</span>
+                    <i class="fa-solid fa-arrow-right text-strava-orange group-hover:translate-x-1 transition"></i>
+                </div>
+            </a>
+
+            <!-- 2. Card Alimentație -->
+            <a href="alimentatie.html" class="group bg-white rounded-2xl border border-strava-border p-5 strava-shadow hover:border-strava-orange transition duration-200 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-[4px] h-full bg-emerald-500 group-hover:w-[6px] transition-all"></div>
+                <div class="flex items-center justify-between">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-500 flex items-center justify-center group-hover:scale-110 transition duration-200">
+                        <i class="fa-solid fa-apple-whole text-lg"></i>
+                    </div>
+                    <span class="text-[10px] bg-emerald-50 text-emerald-700 font-black px-2 py-0.5 rounded-full uppercase tracking-wider">Mese</span>
+                </div>
+                <h3 class="text-sm font-black text-strava-dark mt-4 group-hover:text-strava-orange transition">Alimentație</h3>
+                <p class="text-xs text-strava-textLight mt-1">Gestiunea meselor, calcularea caloriilor asimilate și monitorizare pahare apă.</p>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold text-strava-dark">
+                    <span>Jurnal Nutriție</span>
+                    <i class="fa-solid fa-arrow-right text-strava-orange group-hover:translate-x-1 transition"></i>
+                </div>
+            </a>
+
+            <!-- 3. Card Muncă -->
+            <a href="munca.html" class="group bg-white rounded-2xl border border-strava-border p-5 strava-shadow hover:border-strava-orange transition duration-200 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-[4px] h-full bg-amber-500 group-hover:w-[6px] transition-all"></div>
+                <div class="flex items-center justify-between">
+                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition duration-200">
+                        <i class="fa-solid fa-briefcase text-lg"></i>
+                    </div>
+                    <span class="text-[10px] bg-amber-50 text-amber-700 font-black px-2 py-0.5 rounded-full uppercase tracking-wider">Serviciu</span>
+                </div>
+                <h3 class="text-sm font-black text-strava-dark mt-4 group-hover:text-strava-orange transition">Muncă & Job</h3>
+                <p class="text-xs text-strava-textLight mt-1">Planificare sarcini profesionale, scaner OCR offline și grafice de productivitate.</p>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold text-strava-dark">
+                    <span>Gestiune Task-uri</span>
+                    <i class="fa-solid fa-arrow-right text-strava-orange group-hover:translate-x-1 transition"></i>
+                </div>
+            </a>
+
+            <!-- 4. Card Activitate Fizică -->
+            <a href="sport.html" class="group bg-white rounded-2xl border border-strava-border p-5 strava-shadow hover:border-strava-orange transition duration-200 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-[4px] h-full bg-strava-orange group-hover:w-[6px] transition-all"></div>
+                <div class="flex items-center justify-between">
+                    <div class="w-10 h-10 rounded-xl bg-orange-50 text-strava-orange flex items-center justify-center group-hover:scale-110 transition duration-200">
+                        <i class="fa-solid fa-person-running text-lg animate-pulse"></i>
+                    </div>
+                    <span class="text-[10px] bg-orange-100 text-strava-orange font-black px-2 py-0.5 rounded-full uppercase tracking-wider">Strava</span>
+                </div>
+                <h3 class="text-sm font-black text-strava-dark mt-4 group-hover:text-strava-orange transition">Activitate Fizică</h3>
+                <p class="text-xs text-strava-textLight mt-1">Jurnal de efort, calculator calorii arse, import automat GPX și statistici rapide.</p>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold text-strava-dark">
+                    <span>Sesiuni Sportive</span>
+                    <i class="fa-solid fa-arrow-right text-strava-orange group-hover:translate-x-1 transition"></i>
+                </div>
+            </a>
+
+        </div>
+
+    </main>
+
+    <!-- Footer Strava Style -->
+    <footer class="border-t border-strava-border bg-white py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-strava-textLight">
+            &copy; 2026 StudentFlow. Toate drepturile rezervate. Dezvoltat în stilul performant Strava pentru productivitate maximă.
+        </div>
+    </footer>
+
+    <script>
+        // === PAZĂ DE AUTENTIFICARE (Verificare Sesiune la Pornire) ===
+        function verificaSesiuneLaInceput() {
+            fetch('check_session.php')
+            .then(res => res.json())
+            .then(data => {
+                if (data.status !== 'authenticated') {
+                    // Dacă nu este conectat, redirecționează la login
+                    window.location.href = 'login.html';
+                } else {
+                    // Setează datele dinamice de utilizator în header
+                    document.getElementById('user-display-name').textContent = data.nume;
+                    document.getElementById('user-display-role').textContent = data.rol === 'admin' ? 'Administrator' : 'Student';
+                    
+                    // Inițiale profil
+                    const partiNume = data.nume.split(' ');
+                    const initiale = partiNume.map(n => n.charAt(0)).join('').toUpperCase().substring(0, 2);
+                    document.getElementById('user-initials').textContent = initiale;
+
+                    // Continuă inițializările paginii
+                    initializeazaCeasInTimpReal();
+                    scanAllWorkspacesAndPopulate();
+                    setInterval(scanAllWorkspacesAndPopulate, 300000);
+                }
+            })
+            .catch(err => {
+                console.error("Eroare verificare sesiune:", err);
+                // În caz de eroare de conectare la scriptul PHP (XAMPP oprit), continuă pe cache/local
+                initializeazaCeasInTimpReal();
+                scanAllWorkspacesAndPopulate();
+            });
+        }
+
+        // --- TIMP REAL DATA PC ---
+        function initializeazaCeasInTimpReal() {
+            setInterval(() => {
+                const acum = new Date();
+                const ore = String(acum.getHours()).padStart(2, '0');
+                const minute = String(acum.getMinutes()).padStart(2, '0');
+                const secunde = String(acum.getSeconds()).padStart(2, '0');
+                const zi = String(acum.getDate()).padStart(2, '0');
+                const luna = String(acum.getMonth() + 1).padStart(2, '0');
+                const an = acum.getFullYear();
+
+                document.getElementById('pc-clock').textContent = `${ore}:${minute}:${secunde} | ${zi}/${luna}/${an}`;
+            }, 1000);
+        }
+
+        /**
+         * Returnează ziua săptămânii în limba română
+         */
+        function getTodayDayNameRo() {
+            const zile = ["Duminică", "Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă"];
+            return zile[new Date().getDay()];
+        }
+
+        /**
+         * Setează data curentă a sistemului în format YYYY-MM-DD
+         */
+        function getTodayDateString() {
+            const d = new Date();
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        /**
+         * Parsează un interval orar (ex: "08:00 - 09:30") sau o oră fixă (ex: "08:30") în minute de la miezul nopții
+         */
+        function parseTimeToMinutes(timeStr) {
+            if (!timeStr) return null;
+            timeStr = timeStr.trim().replace(/\s+/g, '');
+            
+            if (timeStr.includes('-')) {
+                const parts = timeStr.split('-');
+                const startParts = parts[0].split(/[:.]/);
+                const endParts = parts[1].split(/[:.]/);
+                
+                if (startParts.length >= 2 && endParts.length >= 2) {
+                    const start = parseInt(startParts[0]) * 60 + parseInt(startParts[1]);
+                    const end = parseInt(endParts[0]) * 60 + parseInt(endParts[1]);
+                    return { start, end };
+                }
+            }
+            
+            const singleParts = timeStr.split(/[:.]/);
+            if (singleParts.length >= 2) {
+                const start = parseInt(singleParts[0]) * 60 + parseInt(singleParts[1]);
+                return { start, end: start + 45 }; // Presupunem o durată implicită de 45 de minute (ex: masă)
+            }
+            
+            return null;
+        }
+
+        /**
+         * Formatează minutele înapoi în format HH:MM
+         */
+        function formatMinutesToTime(mins) {
+            const h = String(Math.floor(mins / 60)).padStart(2, '0');
+            const m = String(mins % 60).padStart(2, '0');
+            return `${h}:${m}`;
+        }
+
+        // --- ALGORITMUL DE SCANARE ȘI ANALIZĂ ÎN TIMP REAL ---
+        function scanAllWorkspacesAndPopulate() {
+            const todayStr = getTodayDateString();
+            const todayDayName = getTodayDayNameRo();
+            
+            const now = new Date();
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+            const allEvents = [];
+
+            // 1. Scanare Studiu Planer
+            const studiuRaw = localStorage.getItem('studentflow_current_study_simplified') || localStorage.getItem('studentflow_current_study');
+            if (studiuRaw) {
+                try {
+                    const items = JSON.parse(studiuRaw);
+                    if (Array.isArray(items)) {
+                        items.forEach(item => {
+                            if (item.interval && item.materie) {
+                                const timeRange = parseTimeToMinutes(item.interval);
+                                if (timeRange) {
+                                    allEvents.push({
+                                        title: item.materie,
+                                        interval: item.interval,
+                                        start: timeRange.start,
+                                        end: timeRange.end,
+                                        source: 'Planer Studiu',
+                                        icon: 'fa-graduation-cap',
+                                        color: '#7C3AED',
+                                        details: item.profesor ? `Prof: ${item.profesor}` : 'Studiu individual'
+                                    });
+                                }
+                            }
+                        });
+                    }
+                } catch(e) {}
+            }
+
+            // 2. Scanare Orar Cursuri (Doar dacă se potrivește cu ziua de azi de pe PC)
+            const orarRaw = localStorage.getItem('studentflow_current_orar');
+            if (orarRaw) {
+                try {
+                    const items = JSON.parse(orarRaw);
+                    if (Array.isArray(items)) {
+                        items.forEach(item => {
+                            if (item.zi === todayDayName && item.interval && item.disciplina) {
+                                const timeRange = parseTimeToMinutes(item.interval);
+                                if (timeRange) {
+                                    allEvents.push({
+                                        title: `${item.disciplina} (${item.tip})`,
+                                        interval: item.interval,
+                                        start: timeRange.start,
+                                        end: timeRange.end,
+                                        source: 'Orar Facultate',
+                                        icon: 'fa-university',
+                                        color: '#3B82F6',
+                                        details: item.sala ? `Locație: ${item.sala}` : 'Curs universitar'
+                                    });
+                                }
+                            }
+                        });
+                    }
+                } catch(e) {}
+            }
+
+            // 3. Scanare Alimentație (Mese)
+            const alimentatieRaw = localStorage.getItem('studentflow_current_table');
+            if (alimentatieRaw) {
+                try {
+                    const items = JSON.parse(alimentatieRaw);
+                    if (Array.isArray(items)) {
+                        items.forEach(item => {
+                            if (item.ora && item.tip) {
+                                const timeRange = parseTimeToMinutes(item.ora);
+                                if (timeRange) {
+                                    allEvents.push({
+                                        title: item.tip,
+                                        interval: item.ora,
+                                        start: timeRange.start,
+                                        end: timeRange.end,
+                                        source: 'Alimentație',
+                                        icon: 'fa-apple-whole',
+                                        color: '#10B981',
+                                        details: item.alimente ? item.alimente : `${item.calorii || 0} kcal`
+                                    });
+                                }
+                            }
+                        });
+                    }
+                } catch(e) {}
+            }
+
+            // 4. Scanare Workspace Muncă (Task-uri)
+            const muncaRaw = localStorage.getItem('studentflow_work_tasks');
+            if (muncaRaw) {
+                try {
+                    const items = JSON.parse(muncaRaw);
+                    if (Array.isArray(items)) {
+                        items.forEach(item => {
+                            if (item.interval_orar && item.nume) {
+                                const timeRange = parseTimeToMinutes(item.interval_orar);
+                                if (timeRange) {
+                                    allEvents.push({
+                                        title: item.nume,
+                                        interval: item.interval_orar,
+                                        start: timeRange.start,
+                                        end: timeRange.end,
+                                        source: 'Muncă & Serviciu',
+                                        icon: 'fa-briefcase',
+                                        color: '#F59E0B',
+                                        details: item.descriere ? item.descriere : 'Activitate profesională'
+                                    });
+                                }
+                            }
+                        });
+                    }
+                } catch(e) {}
+            }
+
+            // 5. Scanare Jurnal Sportiv
+            const sportRaw = localStorage.getItem('studentflow_current_sport_list');
+            if (sportRaw) {
+                try {
+                    const items = JSON.parse(sportRaw);
+                    if (Array.isArray(items)) {
+                        items.forEach(item => {
+                            const dateMatches = (!item.data || item.data === todayStr);
+                            const oraInt = item.ora || item.interval || "";
+                            if (dateMatches && oraInt && item.tip_activitate) {
+                                const timeRange = parseTimeToMinutes(oraInt);
+                                if (timeRange) {
+                                    allEvents.push({
+                                        title: item.tip_activitate,
+                                        interval: oraInt,
+                                        start: timeRange.start,
+                                        end: timeRange.end,
+                                        source: 'Activitate Fizică',
+                                        icon: 'fa-person-running',
+                                        color: '#FC5200',
+                                        details: `${item.durata || ''} • ${item.distanta || 0} km • ${item.calorii || 0} kcal`
+                                    });
+                                }
+                            }
+                        });
+                    }
+                } catch(e) {}
+            }
+
+            // --- DETECTARE ACTIVITATE CURENTĂ ---
+            let currentTask = allEvents.find(ev => currentMinutes >= ev.start && currentMinutes < ev.end);
+            
+            const curTitleEl = document.getElementById('current-task-title');
+            const curDetailsEl = document.getElementById('current-task-details');
+            const curTimeEl = document.getElementById('current-task-time');
+            const curSourceEl = document.getElementById('current-task-source');
+            const curFooterEl = document.getElementById('current-task-footer');
+
+            if (currentTask) {
+                curTitleEl.textContent = currentTask.title;
+                curDetailsEl.innerHTML = `<i class="fa-solid ${currentTask.icon} mr-1 text-slate-400"></i> ${currentTask.details}`;
+                curTimeEl.textContent = currentTask.interval;
+                curSourceEl.textContent = currentTask.source;
+                curSourceEl.style.backgroundColor = `${currentTask.color}15`;
+                curSourceEl.style.color = currentTask.color;
+                curFooterEl.classList.remove('hidden');
+            } else {
+                curTitleEl.textContent = "Nicio sarcină planificată acum";
+                curDetailsEl.textContent = "Programul tău este liber în acest moment. Bucură-te de o pauză sau relaxează-te!";
+                curFooterEl.classList.add('hidden');
+            }
+
+            // --- DETECTARE ȘI AFIȘARE TIMELINE (SARCINI URMATOARE) ---
+            const timelineList = document.getElementById('timeline-list');
+            const timelineEmpty = document.getElementById('timeline-empty');
+            
+            const upcomingEvents = allEvents
+                .filter(ev => ev.start > currentMinutes)
+                .sort((a, b) => a.start - b.start);
+
+            timelineList.innerHTML = '';
+            
+            if (upcomingEvents.length > 0) {
+                timelineEmpty.classList.add('hidden');
+                
+                upcomingEvents.forEach(ev => {
+                    const li = document.createElement('li');
+                    li.className = 'relative pl-6 before:absolute before:left-[-5px] before:top-1.5 before:h-2.5 before:w-2.5 before:rounded-full before:bg-slate-300 group hover:before:bg-strava-orange transition-all';
+                    
+                    li.innerHTML = `
+                        <div class="flex items-start justify-between gap-4">
+                            <div>
+                                <h4 class="text-xs font-bold text-strava-dark group-hover:text-strava-orange transition flex items-center gap-1.5">
+                                    <i class="fa-solid ${ev.icon} text-slate-400 text-[10px]"></i> ${ev.title}
+                                </h4>
+                                <p class="text-[10px] text-strava-textLight mt-0.5">${ev.details}</p>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <span class="text-[10px] font-black text-strava-orange block">${ev.interval}</span>
+                                <span class="text-[8px] bg-slate-100 text-slate-500 font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider block mt-1">${ev.source}</span>
+                            </div>
+                        </div>
+                    `;
+                    timelineList.appendChild(li);
+                });
+            } else {
+                timelineEmpty.classList.remove('hidden');
+            }
+
+            // --- ALGORITM GENERARE SLOT OPTIM ANTRENAMENT ---
+            const wakeStart = 8 * 60;  
+            const wakeEnd = 21.5 * 60; 
+            
+            const busySegments = allEvents
+                .filter(ev => ev.source !== 'Activitate Fizică')
+                .map(ev => ({ start: ev.start, end: ev.end }));
+
+            busySegments.sort((a, b) => a.start - b.start);
+
+            const mergedBusy = [];
+            busySegments.forEach(seg => {
+                if (mergedBusy.length === 0) {
+                    mergedBusy.push(seg);
+                } else {
+                    let last = mergedBusy[mergedBusy.length - 1];
+                    if (seg.start <= last.end) {
+                        last.end = Math.max(last.end, seg.end);
+                    } else {
+                        mergedBusy.push(seg);
+                    }
+                }
+            });
+
+            const freeSegments = [];
+            let currentPointer = wakeStart;
+
+            mergedBusy.forEach(seg => {
+                if (seg.start > currentPointer) {
+                    if (seg.start - currentPointer >= 45) { 
+                        freeSegments.push({ start: currentPointer, end: seg.start, duration: seg.start - currentPointer });
+                    }
+                }
+                currentPointer = Math.max(currentPointer, seg.end);
+            });
+
+            if (wakeEnd > currentPointer && (wakeEnd - currentPointer >= 45)) {
+                freeSegments.push({ start: currentPointer, end: wakeEnd, duration: wakeEnd - currentPointer });
+            }
+
+            const slotTextEl = document.getElementById('workout-suggestion-text');
+            const slotTimeEl = document.getElementById('workout-time-slot');
+
+            if (freeSegments.length > 0) {
+                freeSegments.sort((a, b) => b.duration - a.duration);
+                const bestSlot = freeSegments[0];
+
+                const timeStartStr = formatMinutesToTime(bestSlot.start);
+                const timeEndStr = formatMinutesToTime(bestSlot.end);
+                const oreLibere = (bestSlot.duration / 60).toFixed(1);
+
+                slotTextEl.innerHTML = `Sistemul a scanat toate sarcinile tale de astăzi și a identificat cea mai bună fereastră liberă de sport. Îți propunem o sesiune în intervalul recomandat, unde nu ai alte sarcini programate!`;
+                slotTimeEl.innerHTML = `<i class="fa-solid fa-person-running animate-bounce text-emerald-500"></i> <span>Recomandat: ${timeStartStr} - ${timeEndStr} (${oreLibere}h liber)</span>`;
+            } else {
+                slotTextEl.innerHTML = `Programul tău de astăzi este extrem de încărcat! Recomandăm o sesiune scurtă de stretching sau alergare ușoară de 15 minute la sfârșitul zilei pentru detensionare.`;
+                slotTimeEl.innerHTML = `<i class="fa-solid fa-person-running text-amber-500"></i> <span>Recomandat: 21:30 - 21:45</span>`;
+            }
+        }
+
+        // --- INIȚIALIZARE SECUREĂ CU VERIFICARE SESIUNE ---
+        window.addEventListener('load', () => {
+            verificaSesiuneLaInceput();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudentFlow - Monitorizare Studiu & Orar</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        strava: {
+                            orange: '#FC5200',
+                            orangeHover: '#E04900',
+                            purple: '#7C3AED',
+                            purpleHover: '#6D28D9',
+                            bg: '#F7F7FA',
+                            textDark: '#1F1F21',
+                            textLight: '#6E6E73',
+                            border: '#E6E6EC'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F7F7FA;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #C1C1C7;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #FC5200;
+        }
+
+        .study-row-neon td:first-child {
+            border-left: 4px solid transparent;
+            transition: all 0.2s ease;
+        }
+        .study-row-neon:hover td:first-child {
+            border-left: 4px solid #7C3AED;
+        }
+
+        .completed-row-opacity {
+            opacity: 0.6;
+            text-decoration: line-through;
+            background-color: #F0FDF4 !important;
+        }
+
+        .table-input:focus {
+            border-bottom: 2px solid #7C3AED;
+            outline: none;
+            background-color: #FAFAFC;
+        }
+    </style>
+</head>
+<body class="bg-strava-bg text-strava-textDark min-h-screen flex flex-col font-sans selection:bg-[#FC5200] selection:text-white">
+
+    <!-- Header unificat cu ceas de timp real integrat -->
+    <header class="bg-white border-b border-strava-border sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-6">
+                <a href="#" class="flex items-center gap-2 group">
+                    <div class="w-9 h-9 rounded-lg bg-strava-purple flex items-center justify-center shadow-sm group-hover:scale-105 transition duration-200">
+                        <i class="fa-solid fa-graduation-cap text-white text-base"></i>
+                    </div>
+                    <div>
+                        <span class="text-xl font-black tracking-tight text-strava-purple">Student<span class="text-strava-textDark font-bold">Flow</span></span>
+                        <span class="block text-[9px] font-bold text-strava-textLight tracking-widest uppercase -mt-1">Workspace Studiu & Orar</span>
+                    </div>
+                </a>
+                <a href="index.html" class="flex items-center gap-2 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 transition duration-200">
+                    <i class="fa-solid fa-arrow-left text-[10px]"></i> Înapoi la Home
+                </a>
+            </div>
+            
+            <div class="flex items-center gap-4">
+            
+
+                <div class="flex items-center gap-2.5 bg-slate-50 border border-strava-border rounded-full py-1 pl-3 pr-1.5">
+                    <div class="text-right">
+                        <span class="block text-xs font-bold text-strava-textDark">Alexandru Popescu</span>
+                        <span class="block text-[10px] text-[#7C3AED] font-semibold">Student & Cursant</span>
+                    </div>
+                    <div class="w-8 h-8 rounded-full bg-strava-purple flex items-center justify-center font-bold text-white text-xs shadow-sm">
+                        AP
+                    </div>
+                </div>
+
+                <a href="logout.php" class="w-9 h-9 rounded-full bg-red-50 hover:bg-red-100 border border-red-200 text-red-500 transition flex items-center justify-center" title="Deconectare / Ieșire din cont">
+                    <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex-grow flex flex-col gap-6">
+        
+        <!-- SECȚIUNEA 1: Jurnal Monitorizare Studiu -->
+        <section class="bg-white rounded-xl border border-strava-border p-5 shadow-sm relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-[3px] bg-strava-purple"></div>
+            
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-4 border-b border-strava-border">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg bg-indigo-50 text-strava-purple flex items-center justify-center">
+                        <i class="fa-solid fa-book-open text-base"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-bold text-strava-textDark">Planer Studiu - Sarcini de Astăzi</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Gestionează intervalele de studiu zilnice</p>
+                    </div>
+                </div>
+                
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="toggleHistorySection()" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 transition duration-200 flex items-center gap-1.5">
+                        <i class="fa-solid fa-clock-rotate-left"></i> Vezi Istoric Studiu
+                    </button>
+                    <button onclick="resetStudyTable()" class="px-3.5 py-1.5 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg text-xs font-bold text-red-600 transition duration-200 flex items-center gap-1.5" title="Golește planificatorul de astăzi">
+                        <i class="fa-solid fa-trash-can"></i> Golește Tabelul Curent
+                    </button>
+                    <button onclick="saveStudyToDatabase()" class="px-4 py-1.5 bg-strava-purple hover:bg-strava-purpleHover text-white rounded-lg text-xs font-bold shadow-sm active:scale-[0.98] transition duration-200 flex items-center gap-1.5" id="btn-save-study">
+                        <i class="fa-solid fa-floppy-disk"></i> Salvează în Baza de Date
+                    </button>
+                </div>
+            </div>
+
+            <div class="border border-strava-border rounded-xl overflow-hidden bg-white mb-5">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse" id="studyTable">
+                        <thead>
+                            <tr class="bg-[#F8F8FA] text-strava-textLight text-[10px] font-bold uppercase tracking-wider border-b border-strava-border">
+                                <th class="p-3 text-center w-[70px]">Status</th>
+                                <th class="p-3 w-[180px]">Interval Orar</th>
+                                <th class="p-3 min-w-[220px]">Materia (Disciplina)</th>
+                                <th class="p-3 w-[220px]">Profesor</th>
+                                <th class="p-3 text-center w-[80px]">Elimină</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studyTableBody" class="divide-y divide-strava-border text-xs">
+                            <!-- Rândurile se generează dinamic -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <button class="w-full py-3 bg-white hover:bg-slate-50 border border-dashed border-slate-300 hover:border-strava-purple rounded-xl text-slate-500 hover:text-strava-purple text-xs font-semibold transition duration-200 flex items-center justify-center gap-1.5" onclick="addNewStudyRow()">
+                <i class="fa-solid fa-plus text-xs"></i> Adaugă o materie nouă în planul de astăzi
+            </button>
+        </section>
+
+        <!-- SECȚIUNEA 2: Orar Săptămânal Matricial -->
+        <section class="bg-white rounded-xl border border-strava-border p-5 shadow-sm relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-[3px] bg-strava-orange"></div>
+            
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-4 border-b border-strava-border">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg bg-orange-50 text-strava-orange flex items-center justify-center">
+                        <i class="fa-solid fa-calendar-days text-base"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-bold text-strava-textDark">Orarul tău săptămânal de la facultate</h2>
+                        <p class="text-xs text-strava-textLight">Vizualizează, adăugă sau editează disciplinele direct în grila de mai jos</p>
+                    </div>
+                </div>
+                
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="golesteTabelOrarVizual()" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg text-xs font-bold text-red-600 transition duration-200 flex items-center gap-1.5" title="Resetează complet orarul curent">
+                        <i class="fa-solid fa-trash-can"></i> Șterge Tot din Tabel
+                    </button>
+                    <button onclick="saveOrarToDatabase()" class="px-4 py-1.5 bg-strava-orange hover:bg-strava-orangeHover text-white rounded-lg text-xs font-bold shadow-sm active:scale-[0.98] transition duration-200 flex items-center gap-1.5">
+                        <i class="fa-solid fa-calendar-check"></i> Salvează Orarul
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-amber-50 border-l-4 border-amber-500 p-3.5 rounded-r-xl mb-4 flex items-start gap-2.5">
+                <i class="fa-solid fa-circle-exclamation text-amber-500 text-sm mt-0.5 shrink-0 animate-pulse"></i>
+                <span class="text-xs text-amber-800 leading-normal font-semibold">
+                    Atenție! Datele orarului sunt stocate temporar. Dacă nu apeși pe butonul portocaliu <strong class="text-strava-orange underline">"Salvează Orarul"</strong>, modificările nu vor fi înregistrate în baza de date!
+                </span>
+            </div>
+
+            <!-- Tabel Matricial -->
+            <div class="border border-strava-border rounded-xl overflow-hidden bg-white mb-4 shadow-inner">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-[#F8F8FA] text-strava-textLight text-[10px] font-bold uppercase tracking-wider border-b border-strava-border">
+                                <th class="p-2.5 text-center w-[130px]">Interval Orar</th>
+                                <th class="p-2.5 w-[170px]">Luni</th>
+                                <th class="p-2.5 w-[170px]">Marți</th>
+                                <th class="p-2.5 w-[170px]">Miercuri</th>
+                                <th class="p-2.5 w-[170px]">Joi</th>
+                                <th class="p-2.5 w-[170px]">Vineri</th>
+                            </tr>
+                        </thead>
+                        <tbody id="weeklyTimetableBody" class="divide-y divide-strava-border text-xs">
+                            <!-- Rândurile matriciale se generează din JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECȚIUNE ISTORIC ORAR SALVAT -->
+        <section id="orarHistorySection" class="bg-white rounded-xl border border-strava-border p-5 shadow-sm relative overflow-hidden hidden">
+            <div class="absolute top-0 left-0 w-full h-[3px] bg-[#7C3AED]"></div>
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-strava-border">
+                <h3 class="text-sm font-bold text-strava-textDark flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-strava-purple"></i> Previzualizare Ultimul Orar Salvat în Baza de Date
+                </h3>
+                <button onclick="inchideOrarHistory()" class="text-slate-400 hover:text-slate-600 text-xs font-semibold">
+                    <i class="fa-solid fa-xmark"></i> Închide Previzualizare
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+                <div class="border border-strava-border rounded-xl p-3 bg-slate-50 h-[250px] overflow-y-auto">
+                    <h4 class="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mb-2">Versiuni Disponibile</h4>
+                    <ul id="orarHistoryDatesList" class="space-y-1.5 text-xs font-semibold text-slate-600">
+                        <!-- Date dinamice din DB -->
+                    </ul>
+                </div>
+                
+                <div class="lg:col-span-3 border border-strava-border rounded-xl p-3 bg-white flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span id="orarPreviewDateTitle" class="text-xs font-bold text-strava-purple">Ultimul orar înregistrat...</span>
+                            <button id="btnRestoreOrar" class="px-3.5 py-1.5 bg-strava-orange hover:bg-strava-orangeHover text-white text-[11px] font-bold rounded-lg transition hidden" onclick="restaureazaOrarSelectat()">
+                                Încarcă acest orar în tabelul curent
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto border border-strava-border rounded-lg max-h-[190px] overflow-y-auto">
+                            <table class="w-full text-left text-[11px]">
+                                <thead class="bg-slate-50 font-bold text-slate-500 border-b border-strava-border">
+                                    <tr>
+                                        <th class="p-2 w-[110px]">Interval</th>
+                                        <th class="p-2 w-[80px]">Zi</th>
+                                        <th class="p-2">Disciplină</th>
+                                        <th class="p-2 w-[80px]">Tip</th>
+                                        <th class="p-2">Sală / Profesor</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="orarPreviewTableBody" class="divide-y divide-slate-100 text-slate-700">
+                                    <tr>
+                                        <td colspan="5" class="p-4 text-center text-slate-400">Nicio verisune selectată momentan.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECȚIUNE ISTORIC STUDIU -->
+        <section class="bg-white rounded-xl border border-strava-border p-5 shadow-sm relative overflow-hidden hidden" id="workHistorySection">
+            <div class="absolute top-0 left-0 w-full h-[3px] bg-strava-purple"></div>
+            <div class="flex items-center gap-3 mb-5 border-b border-strava-border pb-3">
+                <div class="w-8 h-8 rounded-lg bg-indigo-50 text-[#7C3AED] flex items-center justify-center">
+                    <i class="fa-solid fa-clock-rotate-left text-sm"></i>
+                </div>
+                <h3 class="text-sm font-bold text-strava-textDark">Istoric complet studiu salvat în DB</h3>
+            </div>
+            <div id="historyCardsContainer" class="flex flex-col gap-4"></div>
+        </section>
+    </main>
+
+    <!-- Modal Conflicte -->
+    <div id="conflictModal" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-[200] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-200">
+        <div class="bg-white border border-strava-border rounded-xl p-5 max-w-md w-full mx-4 shadow-xl transform scale-95 transition-transform duration-200">
+            <div class="w-10 h-10 rounded-full bg-orange-50 text-strava-orange flex items-center justify-center mb-3">
+                <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+            </div>
+            <h3 class="text-base font-bold text-strava-textDark mb-1.5" id="conflictTitle">Conflict Planificare Sesiune</h3>
+            <p class="text-xs text-strava-textLight mb-4 leading-relaxed" id="conflictMessage">Mesaj conflict...</p>
+            <div class="flex items-center justify-between gap-2.5 pt-3 border-t border-slate-100">
+                <a id="conflictRedirectLink" href="munca.html" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition duration-200 flex items-center gap-1.5">
+                    Mergi la Pagina Recomandată <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                </a>
+                <div class="flex items-center gap-2">
+                    <button onclick="closeConflictModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold rounded-lg transition">Anulează</button>
+                    <button id="btnConfirmConflictAnyway" class="px-3.5 py-1.5 bg-strava-orange hover:bg-strava-orangeHover text-white text-xs font-bold rounded-lg transition duration-200" style="display: none;">Continuă Oricum</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom alert/toast popup -->
+    <div id="customToast" class="fixed bottom-5 right-5 z-50 transform translate-y-10 opacity-0 transition-all duration-300 bg-slate-900 text-white px-5 py-3.5 rounded-xl shadow-xl flex items-center gap-3">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMessage" class="text-xs font-semibold">Sincronizat!</span>
+    </div>
+
+    <script>
+        // --- TIMP REAL DATA PC ---
+        function initializeazaCeasInTimpReal() {
+            setInterval(() => {
+                const acum = new Date();
+                const ore = String(acum.getHours()).padStart(2, '0');
+                const minute = String(acum.getMinutes()).padStart(2, '0');
+                const secunde = String(acum.getSeconds()).padStart(2, '0');
+                const zi = String(acum.getDate()).padStart(2, '0');
+                const luna = String(acum.getMonth() + 1).padStart(2, '0');
+                const an = acum.getFullYear();
+
+                const clockEl = document.getElementById('pc-clock');
+                if(clockEl) clockEl.textContent = `${ore}:${minute}:${secunde} | ${zi}/${luna}/${an}`;
+            }, 1000);
+        }
+
+        // --- STĂRI ȘI VARIABILE GENERALE ---
+        let listăDateStudiu = [];
+        let orarCurentDate = [];
+
+        const defaultIntervals = [
+            "08:00 - 09:30",
+            "09:40 - 11:10",
+            "11:20 - 12:50",
+            "13:00 - 14:30",
+            "14:40 - 16:10",
+            "16:20 - 17:50",
+            "18:00 - 19:30",
+            "19:40 - 21:10"
+        ];
+        const standardDays = ["Luni", "Marți", "Miercuri", "Joi", "Vineri"];
+
+        // --- SISTEM NOTIFICĂRI ---
+        function showNotification(text, isSuccess = true) {
+            const toast = document.getElementById('customToast');
+            const icon = document.getElementById('toastIcon');
+            const msg = document.getElementById('toastMessage');
+            if(!toast || !icon || !msg) return;
+
+            msg.textContent = text;
+            if (isSuccess) {
+                icon.className = 'fa-solid fa-circle-check text-emerald-400 text-base';
+            } else {
+                icon.className = 'fa-solid fa-triangle-exclamation text-amber-400 text-base';
+            }
+
+            toast.classList.remove('translate-y-10', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-10', 'opacity-0');
+            }, 4000);
+        }
+
+        // ==================== JURNAL DE STUDIU ====================
+        function renderStudyTable(tasksArray) {
+            const tbody = document.getElementById('studyTableBody');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            listăDateStudiu = tasksArray;
+
+            if (tasksArray.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="p-4 text-center text-slate-400 text-xs">
+                            Nu ai adăugat nicio materie. Apasă pe butonul de mai jos pentru a începe.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tasksArray.forEach((task, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = 'study-row-neon hover:bg-slate-50 transition-all duration-150';
+                if(task.done) tr.className += ' completed-row-opacity';
+
+                tr.innerHTML = `
+                    <td class="p-3 text-center col-done">
+                        <input type="checkbox" class="status-checkbox w-4 h-4 rounded border-slate-300 text-strava-purple cursor-pointer accent-strava-purple done-chk" ${task.done ? 'checked' : ''} onchange="toggleStudyStatus(${idx}, this)">
+                    </td>
+                    <td class="p-3 col-interval">
+                        <input type="text" class="table-input w-full bg-transparent text-xs py-1 text-slate-700 font-semibold task-interval" value="${task.interval || ''}" placeholder="Ex: 08:00 - 09:30">
+                    </td>
+                    <td class="p-3 col-task">
+                        <input type="text" class="table-input w-full bg-transparent font-semibold text-xs py-1 task-nume" value="${task.materie || ''}" placeholder="Materia de studiu...">
+                    </td>
+                    <td class="p-3 col-profesor">
+                        <input type="text" class="table-input w-full bg-transparent text-xs py-1 text-slate-600 task-prof" value="${task.profesor || ''}" placeholder="Profesor...">
+                    </td>
+                    <td class="p-3 text-center col-delete">
+                        <button class="w-7 h-7 rounded bg-red-50 hover:bg-red-100 text-red-500 hover:text-red-600 flex items-center justify-center transition mx-auto cursor-pointer" onclick="deleteStudyRow(${idx})">
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            tbody.querySelectorAll('input').forEach(el => {
+                el.addEventListener('input', saveStudyTableToLocal);
+            });
+        }
+
+        function saveStudyTableToLocal() {
+            const rows = document.querySelectorAll('#studyTableBody tr');
+            const updatedList = [];
+
+            if (rows.length === 1 && rows[0].querySelector('td') && rows[0].querySelector('td').colSpan === 5) {
+                listăDateStudiu = [];
+                localStorage.setItem('studentflow_current_study_simplified', JSON.stringify([]));
+                return;
+            }
+
+            rows.forEach(row => {
+                const doneChk = row.querySelector('.done-chk');
+                const taskInterval = row.querySelector('.task-interval');
+                const taskNume = row.querySelector('.task-nume');
+                const taskProf = row.querySelector('.task-prof');
+                
+                if (doneChk && taskInterval && taskNume && taskProf) {
+                    updatedList.push({
+                        done: doneChk.checked,
+                        interval: taskInterval.value,
+                        materie: taskNume.value,
+                        profesor: taskProf.value
+                    });
+                }
+            });
+            listăDateStudiu = updatedList;
+            localStorage.setItem('studentflow_current_study_simplified', JSON.stringify(updatedList));
+        }
+
+        function addNewStudyRow() { listăDateStudiu.push({ interval: "", materie: "", profesor: "", done: false }); renderStudyTable(listăDateStudiu); saveStudyTableToLocal(); }
+        function deleteStudyRow(idx) { listăDateStudiu.splice(idx, 1); renderStudyTable(listăDateStudiu); saveStudyTableToLocal(); showNotification("Sarcina a fost ștearsă din planer.", false); }
+        function toggleStudyStatus(idx, chk) { const row = chk.closest('tr'); if(chk.checked) row.classList.add('completed-row-opacity'); else row.classList.remove('completed-row-opacity'); saveStudyTableToLocal(); }
+        function resetStudyTable() { if (confirm("Sigur vrei să golești planerul de astăzi? Toate datele nesalvate în DB vor fi pierdute.")) { renderStudyTable([]); saveStudyTableToLocal(); } }
+        
+        function saveStudyToDatabase() {
+            saveStudyTableToLocal();
+            if(listăDateStudiu.length === 0) { showNotification("Tabelul este gol. Adaugă sarcini înainte de salvare.", false); return; }
+            const btnSave = document.getElementById('btn-save-study');
+            if(!btnSave) return;
+            const originalHTML = btnSave.innerHTML;
+            btnSave.disabled = true;
+            btnSave.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Se salvează...';
+            const payload = listăDateStudiu.map(item => ({ interval: item.interval, materie: item.materie, profesor: item.profesor, done: item.done ? 1 : 0 }));
+            fetch('salveaza_studiu.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+            .then(res => res.json()).then(data => { btnSave.disabled = false; btnSave.innerHTML = originalHTML; if (data.status === 'success') showNotification(data.message); else showNotification("Eroare la salvare: " + data.message, false); })
+            .catch(() => { btnSave.disabled = false; btnSave.innerHTML = originalHTML; showNotification("Eroare de comunicare locală.", false); });
+        }
+
+        // Modificat: Redirecționează și afișează penultima salvare cronologică a planerului de studiu
+        function toggleHistorySection() { 
+            const section = document.getElementById('workHistorySection'); 
+            if(!section) return; 
+            
+            // Permitem închiderea/ascunderea secțiunii dacă este deja vizibilă
+            if (!section.classList.contains('hidden')) {
+                section.classList.add('hidden');
+                return;
+            }
+            
+            section.classList.remove('hidden'); 
+            incarcaIstoricStudiu(); 
+            setTimeout(() => {
+                section.scrollIntoView({ behavior: 'smooth', block: 'end' });
+            }, 150);
+        }
+
+        function incarcaIstoricStudiu() {
+            const container = document.getElementById('historyCardsContainer');
+            if(!container) return;
+            container.innerHTML = '<div class="text-xs text-slate-500 py-3 text-center"><i class="fa-solid fa-spinner animate-spin"></i> Se încarcă...</div>';
+            fetch('incarca_studiu.php').then(res => res.json()).then(res => {
+                container.innerHTML = '';
+                if (res.status === 'success') {
+                    const zile = Object.keys(res.data || {});
+                    if (zile.length === 0) { 
+                        container.innerHTML = '<p class="text-xs text-slate-400 py-2 text-center">Nu s-au găsit salvări în istoric.</p>'; 
+                        return; 
+                    }
+                    
+                    // Sortare cronologică DD-MM-YYYY
+                    const parseDate = (dStr) => {
+                        const parts = dStr.split('-');
+                        return new Date(parts[2], parts[1] - 1, parts[0]);
+                    };
+                    zile.sort((a, b) => parseDate(a) - parseDate(b));
+
+                    let ziPenultima = null;
+                    let infoMesaj = "";
+                    if (zile.length >= 2) {
+                        ziPenultima = zile[zile.length - 2];
+                        infoMesaj = "Penultima salvare (ziua precedentă)";
+                    } else {
+                        ziPenultima = zile[0]; // Fallback dacă există doar o singură înregistrare în DB
+                        infoMesaj = "Singura salvare disponibilă în istoric";
+                    }
+
+                    if (ziPenultima) {
+                        const dayCard = document.createElement('div'); 
+                        dayCard.className = "border border-strava-border rounded-xl p-4 bg-[#FAFAFC]";
+                        let tableRowsHTML = '';
+                        res.data[ziPenultima].forEach(t => { 
+                            tableRowsHTML += `
+                                <tr class="border-b border-slate-100 last:border-0 text-slate-700">
+                                    <td class="p-3 text-center">
+                                        <i class="${t.done ? 'fa-solid fa-circle-check text-emerald-500' : 'fa-regular fa-circle text-slate-300'} text-sm"></i>
+                                    </td>
+                                    <td class="p-3 font-semibold">${t.interval || '-'}</td>
+                                    <td class="p-3 font-bold text-slate-800">${t.materie || '-'}</td>
+                                    <td class="p-3 text-slate-500">${t.profesor || '-'}</td>
+                                </tr>`; 
+                        });
+                        
+                        dayCard.innerHTML = `
+                            <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-200">
+                                <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-calendar-day text-strava-purple"></i> Studiu: ${ziPenultima} (${infoMesaj})
+                                </span>
+                                <span class="px-2 py-0.5 rounded bg-indigo-50 text-strava-purple text-[10px] font-extrabold uppercase">Sarcini: ${res.data[ziPenultima].length}</span>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left">
+                                    <thead class="bg-slate-100/40 text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-strava-border">
+                                        <tr>
+                                            <th class="p-3 text-center w-[50px]">Status</th>
+                                            <th class="p-3 w-[150px]">Interval Orar</th>
+                                            <th class="p-3">Materie</th>
+                                            <th class="p-3">Profesor</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>${tableRowsHTML}</tbody>
+                                </table>
+                            </div>
+                        `;
+                        container.appendChild(dayCard);
+                    }
+                }
+            }).catch(() => { container.innerHTML = '<p class="text-xs text-rose-500 py-3 text-center">Eroare încărcare istoric.</p>'; });
+        }
+
+        // ==================== ORAR FACULTATE ====================
+        function deseneazaGrilaOrarGola() {
+            const tbody = document.getElementById('weeklyTimetableBody');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+
+            defaultIntervals.forEach((interval) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50/50 transition";
+                tr.innerHTML = `<td class="border border-slate-200 p-3 bg-slate-50 font-bold text-xs text-slate-600 text-center">${interval}</td>`;
+                
+                standardDays.forEach((zi) => {
+                    tr.innerHTML += `
+                        <td class="border border-slate-200 p-2 text-xs relative transition-all duration-300">
+                            <div class="space-y-1">
+                                <input type="text" data-zi="${zi}" data-interval="${interval}" data-camp="disciplina" placeholder="Disciplină" class="orar-input w-full p-1.5 border border-slate-200 rounded focus:ring-1 focus:ring-indigo-500 outline-none font-bold text-slate-800 placeholder-slate-300">
+                                <div class="flex gap-1">
+                                    <select data-zi="${zi}" data-interval="${interval}" data-camp="tip" class="orar-input p-1 border border-slate-200 rounded bg-white text-[10px] text-slate-600 focus:ring-1 focus:ring-indigo-500 outline-none">
+                                        <option value="Curs">Curs</option>
+                                        <option value="Seminar">Sem</option>
+                                        <option value="Laborator">Lab</option>
+                                    </select>
+                                    <input type="text" data-zi="${zi}" data-interval="${interval}" data-camp="sala" placeholder="Prof / Sala" class="orar-input w-full p-1 border border-slate-200 rounded text-[10px] text-slate-600 focus:ring-1 focus:ring-indigo-500 outline-none placeholder-slate-300">
+                                </div>
+                            </div>
+                        </td>
+                    `;
+                });
+                tbody.appendChild(tr);
+            });
+        }
+
+        function golesteTabelOrarVizual() {
+            if (confirm("Sigur dorești să resetezi întreaga grilă a orarului afișat?")) {
+                document.querySelectorAll('.orar-input[type="text"]').forEach(inp => { if(inp) inp.value = ''; });
+                document.querySelectorAll('.orar-input select').forEach(sel => { if(sel) sel.value = 'Curs'; });
+                showNotification("Grila orarului a fost golită local.", false);
+            }
+        }
+
+        // --- ATRIBUIRE DE CELULE ÎN MOD ASIGURAT (CU HIGHLIGHT VIZUAL) ---
+        function seteazaCelulaInTabel(zi, interval, disciplina, tip, sala) {
+            const inpDisc = document.querySelector(`.orar-input[data-zi="${zi}"][data-interval="${interval}"][data-camp="disciplina"]`);
+            const selTip = document.querySelector(`.orar-input[data-zi="${zi}"][data-interval="${interval}"][data-camp="tip"]`);
+            const inpSala = document.querySelector(`.orar-input[data-zi="${zi}"][data-interval="${interval}"][data-camp="sala"]`);
+
+            if (inpDisc) inpDisc.value = disciplina || '';
+            if (selTip) selTip.value = tip || 'Curs';
+            if (inpSala) inpSala.value = sala || '';
+
+            // Oferim un feedback vizual excelent (strălucire verde pe celula proaspăt importată)
+            const tdParent = inpDisc ? inpDisc.closest('td') : null;
+            if (tdParent) {
+                tdParent.classList.add('bg-emerald-50', 'ring-2', 'ring-emerald-400');
+                setTimeout(() => {
+                    tdParent.classList.remove('bg-emerald-50', 'ring-2', 'ring-emerald-400');
+                }, 1800);
+            }
+        }
+
+        // --- SALVARE ÎN BAZA DE DATE - IMUNĂ LA PROPRIETĂȚI NULL ---
+        function saveOrarToDatabase() {
+            const rowsData = [];
+            const rows = document.querySelectorAll('#weeklyTimetableBody tr');
+            
+            for (let i = 0; i < rows.length; i++) {
+                const tr = rows[i];
+                if (!tr) continue;
+                const tdFirst = tr.querySelector('td:first-child');
+                
+                if (!tdFirst) continue; 
+                const interval = tdFirst.textContent.trim();
+                
+                standardDays.forEach(zi => {
+                    const inpDisc = tr.querySelector(`input[data-zi="${zi}"][data-interval="${interval}"][data-camp="disciplina"]`);
+                    const selTip = tr.querySelector(`select[data-zi="${zi}"][data-interval="${interval}"][data-camp="tip"]`);
+                    const inpSala = tr.querySelector(`input[data-zi="${zi}"][data-interval="${interval}"][data-camp="sala"]`);
+
+                    if (inpDisc && inpDisc.value && inpDisc.value.trim() !== '') {
+                        rowsData.push({ 
+                            zi: zi, 
+                            interval: interval, 
+                            disciplina: inpDisc.value.trim(), 
+                            tip: selTip ? selTip.value : 'Curs', 
+                            sala: inpSala ? inpSala.value.trim() : '' 
+                        });
+                    }
+                });
+            }
+
+            fetch('salveaza_orar.php', { 
+                method: 'POST', 
+                headers: { 'Content-Type': 'application/json' }, 
+                body: JSON.stringify({ orar: rowsData }) 
+            })
+            .then(res => res.json())
+            .then(data => { 
+                if (data.status === 'success') { 
+                    showNotification(data.message); 
+                    populeazaSelectIstoricDB(); 
+                } else { 
+                    showNotification("Eroare salvare: " + data.message, false); 
+                } 
+            })
+            .catch(() => { 
+                showNotification("Eroare conexiune cu baza de date.", false); 
+            });
+        }
+
+        function loadTimetableOnStart() {
+            fetch('incarca_orar.php')
+            .then(res => res.json())
+            .then(res => {
+                if (res && res.status === 'success' && res.orar && res.orar.length > 0) { 
+                    populeazaCelulaDinGrid(res.orar); 
+                }
+                populeazaSelectIstoricDB();
+            })
+            .catch(() => {
+                console.warn("Nu s-a putut sincroniza orarul inițial din DB.");
+            });
+        }
+
+        function populeazaCelulaDinGrid(listaOrar) {
+            document.querySelectorAll('.orar-input[type="text"]').forEach(inp => { if(inp) inp.value = ''; });
+            document.querySelectorAll('.orar-input select').forEach(sel => { if(sel) sel.value = 'Curs'; });
+            if(!listaOrar || !Array.isArray(listaOrar)) return;
+            listaOrar.forEach(item => { seteazaCelulaInTabel(item.zi, item.interval, item.disciplina, item.tip, item.sala); });
+        }
+
+        function populeazaSelectIstoricDB() {
+            const listContainer = document.getElementById('orarHistoryDatesList'); if(!listContainer) return;
+            fetch('incarca_orar.php').then(res => res.json()).then(res => {
+                listContainer.innerHTML = '';
+                let indexOrar = res.liste_date || res.dates || [];
+                if (res.status === 'success' && indexOrar.length > 0) {
+                    indexOrar.forEach((vers) => {
+                        const li = document.createElement('li'); li.className = "p-2 bg-white border border-strava-border rounded-lg cursor-pointer hover:border-strava-purple transition flex justify-between items-center";
+                        li.innerHTML = `<span>${vers.data_ro || vers.data_salvare}</span><button onclick="incarcaOrarSpecific('${vers.data_salvare}')" class="text-[10px] text-strava-purple hover:underline font-bold">Vezi</button>`;
+                        listContainer.appendChild(li);
+                    });
+                } else { listContainer.innerHTML = '<li class="text-slate-400 p-2 text-center">Niciun orar salvat.</li>'; }
+            }).catch(() => {});
+        }
+
+        // Modificat: Redirecționează automat studentul la finalul paginii și încarcă în vizualizare penultima salvare de orar în mod securizat asincron
+        function toggleOrarHistory() { 
+            const section = document.getElementById('orarHistorySection'); 
+            if(!section) return; 
+            
+            // Permitem închiderea/ascunderea secțiunii dacă este deja vizibilă
+            if (!section.classList.contains('hidden')) {
+                section.classList.add('hidden');
+                return;
+            }
+            
+            section.classList.remove('hidden'); 
+            
+            fetch('incarca_orar.php')
+            .then(res => res.json())
+            .then(res => {
+                let indexOrar = res.liste_date || res.dates || [];
+                if (res.status === 'success' && indexOrar.length > 0) {
+                    // Sortăm versiunile cronologic lexicografic (pentru a evita erori de parsare de browser)
+                    indexOrar.sort((a, b) => {
+                        const dateA = a.data_salvare || '';
+                        const dateB = b.data_salvare || '';
+                        return dateA.localeCompare(dateB);
+                    });
+                    
+                    let targetData = null;
+                    let infoLabel = "";
+                    if (indexOrar.length >= 2) {
+                        targetData = indexOrar[indexOrar.length - 2].data_salvare;
+                        infoLabel = "Penultima salvare";
+                    } else {
+                        targetData = indexOrar[0].data_salvare;
+                        infoLabel = "Singura salvare";
+                    }
+                    
+                    // Apelăm funcția asincronă cu noul prefix de titlu dorit
+                    incarcaOrarSpecific(targetData, infoLabel);
+                } else {
+                    incarcaOrarSpecific();
+                }
+                populeazaSelectIstoricDB();
+                
+                setTimeout(() => {
+                    section.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                }, 150);
+            }).catch(() => {
+                populeazaSelectIstoricDB();
+            });
+        }
+
+        function inchideOrarHistory() { const s = document.getElementById('orarHistorySection'); if(s) s.classList.add('hidden'); }
+
+        let selectieDataOrarGlobal = '';
+        // Modificat: Returnează un promise și acceptă prefix de titlu personalizat pentru a preveni coliziunea asincronă
+        function incarcaOrarSpecific(dataSelectata = '', customTitlePrefix = '') {
+            selectieDataOrarGlobal = dataSelectata;
+            let url = 'incarca_orar.php'; if (dataSelectata) url += `?data=${dataSelectata}`;
+            return fetch(url).then(res => res.json()).then(res => {
+                if (res && res.status === 'success') {
+                    const body = document.getElementById('orarPreviewTableBody'); if(!body) return;
+                    body.innerHTML = '';
+                    const title = document.getElementById('orarPreviewDateTitle');
+                    if(title) {
+                        if (customTitlePrefix) {
+                            title.textContent = `${customTitlePrefix}: ${res.data_solicitata}`;
+                        } else {
+                            title.textContent = `Vizualizare salvare: ${res.data_solicitata || 'Ultima'}`;
+                        }
+                    }
+                    
+                    if(res.orar && res.orar.length > 0) {
+                        res.orar.forEach(item => {
+                            const tr = document.createElement('tr'); tr.className = "border-b border-slate-100 last:border-0";
+                            tr.innerHTML = `<td class="p-2 font-semibold">${item.interval}</td><td class="p-2 font-bold">${item.zi}</td><td class="p-2 font-bold text-slate-800">${item.disciplina}</td><td><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${item.tip==='Curs'?'bg-blue-50 text-blue-600':item.tip==='Laborator'?'bg-emerald-50 text-emerald-600':'bg-amber-50 text-amber-600'}">${item.tip}</span></td><td class="p-2 text-slate-500">${item.sala || '-'}</td>`;
+                            body.appendChild(tr);
+                        });
+                        const btnR = document.getElementById('btnRestoreOrar'); if(btnR) btnR.classList.remove('hidden');
+                    } else { body.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400">Salvarea selectată nu conține materii.</td></tr>'; const btnR = document.getElementById('btnRestoreOrar'); if(btnR) btnR.classList.add('hidden'); }
+                }
+            }).catch(() => {});
+        }
+
+        function restaureazaOrarSelectat() {
+            let url = 'incarca_orar.php'; if (selectieDataOrarGlobal) url += `?data=${selectieDataOrarGlobal}`;
+            fetch(url).then(res => res.json()).then(res => { if (res.status === 'success' && res.orar) { populeazaCelulaDinGrid(res.orar); showNotification("Orarul selectat a fost încărcat în grila editabilă."); inchideOrarHistory(); } });
+        }
+
+        // --- EVENIMENTUL DE INIȚIALIZARE UNIFICAT ȘI SECURIZAT ---
+        window.addEventListener('DOMContentLoaded', () => { 
+            initializeazaCeasInTimpReal(); 
+            deseneazaGrilaOrarGola(); 
+            loadTodayStudyFromDatabase(); 
+            loadTimetableOnStart(); 
+        });
+
+        function loadStudyFromLocalStorage() { 
+            const cache = localStorage.getItem('studentflow_current_study_simplified'); 
+            if (cache) { 
+                try { renderStudyTable(JSON.parse(cache)); } catch(e) { renderStudyTable(listăDateStudiu); } 
+            } else { 
+                renderStudyTable(listăDateStudiu); 
+            } 
+        }
+
+        function loadTodayStudyFromDatabase() { 
+            fetch('incarca_studiu.php')
+            .then(res => res.json())
+            .then(res => { 
+                if (res && res.status === 'success' && res.data) { 
+                    const astaziStr = new Date().toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-'); 
+                    if (res.data[astaziStr] && res.data[astaziStr].length > 0) { 
+                        renderStudyTable(res.data[astaziStr]); 
+                        try { localStorage.setItem('studentflow_current_study_simplified', JSON.stringify(res.data[astaziStr])); } catch(quotaErr) {} 
+                        return; 
+                    } 
+                } 
+                loadStudyFromLocalStorage(); 
+            })
+            .catch(() => { 
+                loadStudyFromLocalStorage(); 
+            }); 
+        }
+    </script>
+</body>
+</html>
